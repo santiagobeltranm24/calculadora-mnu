@@ -123,7 +123,7 @@ class TestCalculadora(unittest.TestCase):
         self.assertEqual(nombres, [
             "Aproximación", "Raíces de ecuaciones", "Sistemas lineales",
             "Aproximación", "Sistemas lineales", "Sistemas no lineales",
-            "Interpolación", "Proyecciones", "Diferenciación numérica",
+            "Interpolación", "Proyecciones", "Diferenciación numérica", "Integración numérica",
         ])
         # Contrato: preservar la secuencia histórica Hito 2 → Hito 3 → Hito 4,
         # pero sin mostrar nombres de hitos en la interfaz.
@@ -136,7 +136,7 @@ class TestCalculadora(unittest.TestCase):
             "lagrange", "diferencias-divididas",
             "regresion-lineal", "regresion-exponencial",
             "regresion-potencial", "regresion-cuadratica", "series-de-tiempo",
-            "diferenciacion-numerica",
+            "diferenciacion-numerica", "trapecio", "simpson-13",
         ]
         self.assertEqual([item["slug"] for tema in TEMAS for item in tema["items"]],orden_esperado)
         vistas=self.client.get("/")
@@ -146,7 +146,7 @@ class TestCalculadora(unittest.TestCase):
         self.assertIn('data-filtro="todos"', html)
         self.assertIn("css/academico.css", html)
         self.assertIn("js/academico.js", html)
-        self.assertEqual(html.count('class="tema-seccion"'), 9)
+        self.assertEqual(html.count('class="tema-seccion"'), 10)
         slugs=[]
         for tema in TEMAS:
             for item in tema["items"]:
@@ -162,6 +162,21 @@ class TestCalculadora(unittest.TestCase):
         estilo=self.client.get("/static/css/academico.css")
         self.assertEqual(estilo.status_code,200)
         self.assertIn(b"#2563eb",estilo.data)
+
+    def test_integracion_numerica(self):
+        datos = {"f": "x**2", "a": 0, "b": 2}
+        for slug,n,esperado in [("trapecio",1,4),("trapecio",2,3),("simpson-13",2,8/3),("simpson-13",4,8/3)]:
+            ruta = "/api/generico/" + slug
+            r = self.client.post(ruta,json={**datos,"n":n}).get_json()
+            self.assertTrue(r["ok"],r)
+            self.assertAlmostEqual(float(dict(r["resultados"])["Integral aproximada"]),esperado)
+            self.assertTrue(r["graficas"])
+            self.assertEqual(len(r["tablas"][0]["filas"]),n+1)
+        ruta = "/api/generico/simpson-13"
+        self.assertEqual(self.client.post(ruta,json={**datos,"n":3}).status_code,400)
+        self.assertEqual(self.client.post(ruta,json={**datos,"n":2.5}).status_code,400)
+        r = self.client.post(ruta,json={**datos,"a":2,"b":0,"n":2}).get_json()
+        self.assertAlmostEqual(float(dict(r["resultados"])["Integral aproximada"]),-8/3)
 
     def test_diferenciacion_numerica(self):
         ruta = "/api/generico/diferenciacion-numerica"

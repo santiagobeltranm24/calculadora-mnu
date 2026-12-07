@@ -1,4 +1,16 @@
 AYUDA = {
+    "trapecio": {
+        "resumen": "Estima la integral definida sumando áreas orientadas de trapecios.",
+        "formula": "h = (b−a)/n; T = (h/2)[f(x0)+2Σ f(xi)+f(xn)], i = 1,…,n−1.",
+        "pasos": ["Divide el intervalo en n subintervalos iguales.", "Evalúa la función en cada nodo.", "Pondera los extremos con 1 y los nodos interiores con 2.", "Suma y multiplica por h/2."],
+        "uso": ["Introduce f(x), a, b y n entero positivo.", "Usa n = 1 para trapecio simple o n mayor para la regla compuesta."],
+    },
+    "simpson-13": {
+        "resumen": "Estima la integral definida mediante interpolación cuadrática por pares de subintervalos.",
+        "formula": "h = (b−a)/n; S = (h/3)[f(x0)+4Σ f(xi impares)+2Σ f(xi pares interiores)+f(xn)].",
+        "pasos": ["Divide el intervalo en n subintervalos iguales, con n par.", "Evalúa la función en los nodos.", "Aplica pesos 1, 4, 2, …, 4, 1.", "Suma y multiplica por h/3."],
+        "uso": ["Introduce f(x), a, b y n par positivo.", "Usa n = 2 para Simpson simple o n par mayor para la regla compuesta."],
+    },
     "diferenciacion-numerica": {
         "resumen": "Estima la primera derivada usando valores de la función separados por h.",
         "formula": "Progresiva: [f(x+h) − f(x)]/h; regresiva: [f(x) − f(x−h)]/h; central: [f(x+h) − f(x−h)]/(2h).",

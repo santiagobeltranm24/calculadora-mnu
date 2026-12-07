@@ -6,7 +6,7 @@ from metodos import (
     aproximacion, interpolacion, proyecciones, graficas, no_lineales, importacion, reportes,
 )
 from metodos.ayuda import AYUDA
-from metodos import diferenciacion
+from metodos import diferenciacion, integracion
 
 app = Flask(__name__)
 
@@ -162,6 +162,36 @@ CAMPO_X_INTERP = {"nombre": "x", "etiqueta": "x a interpolar", "valor": "2.5"}
 CAMPO_X_PROY = {"nombre": "x_proyectar", "etiqueta": "x a proyectar (opcional)", "valor": "6"}
 
 GENERICOS = {
+    "trapecio": {
+        "hito": 4,
+        "seccion": "Integración numérica",
+        "titulo": "Trapecio",
+        "resumen": "Aproxima la integral mediante trapecios; n = 1 para la regla simple.",
+        "descripcion": "Aproxima la integral mediante trapecios; n = 1 para la regla simple. Admite la regla simple y compuesta con subintervalos iguales.",
+        "funcion": integracion.trapecio,
+        "datos": None,
+        "campos": [
+            {"nombre": "f", "etiqueta": "f(x)", "valor": "x**2", "texto": True},
+            {"nombre": "a", "etiqueta": "límite inferior a", "valor": "0"},
+            {"nombre": "b", "etiqueta": "límite superior b", "valor": "2"},
+            {"nombre": "n", "etiqueta": "subintervalos n", "valor": "1"},
+        ],
+    },
+    "simpson-13": {
+        "hito": 4,
+        "seccion": "Integración numérica",
+        "titulo": "Simpson 1/3",
+        "resumen": "Aproxima la integral mediante parábolas; requiere un número par de subintervalos.",
+        "descripcion": "Aproxima la integral mediante parábolas; requiere un número par de subintervalos. Admite la regla simple y compuesta con subintervalos iguales.",
+        "funcion": integracion.simpson,
+        "datos": None,
+        "campos": [
+            {"nombre": "f", "etiqueta": "f(x)", "valor": "x**2", "texto": True},
+            {"nombre": "a", "etiqueta": "límite inferior a", "valor": "0"},
+            {"nombre": "b", "etiqueta": "límite superior b", "valor": "2"},
+            {"nombre": "n", "etiqueta": "subintervalos n", "valor": "2"},
+        ],
+    },
     "diferenciacion-numerica": {
         "hito": 4,
         "seccion": "Diferenciación numérica",
@@ -365,6 +395,7 @@ def _construir_hitos():
                 {"nombre": "Interpolación", "items": _items(GENERICOS, 4, "Interpolación")},
                 {"nombre": "Proyecciones", "items": _items(GENERICOS, 4, "Proyecciones")},
                 {"nombre": "Diferenciación numérica", "items": _items(GENERICOS, 4, "Diferenciación numérica")},
+                {"nombre": "Integración numérica", "items": _items(GENERICOS, 4, "Integración numérica")},
             ],
         },
     ]
