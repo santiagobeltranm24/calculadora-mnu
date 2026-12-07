@@ -48,6 +48,16 @@ def _barycentrica(xs, ys):
     return evaluar
 
 def construir(slug, cuerpo, resultado):
+    if slug == "diferenciacion-numerica":
+        puntos = resultado["puntos_diferencias"]
+        inicio, fin = _rango([p[0] for p in puntos])
+        fn = numerica(parsear(cuerpo["f"]))
+        return [_grafica("Función y secantes de diferencias finitas", [
+            _serie("f(x)", _muestreo(fn, inicio, fin)),
+            _serie("Puntos evaluados", puntos, "puntos"),
+            *resultado["secantes"]])]
+
+
     if slug=="redondeo-truncamiento":
         valor=float(cuerpo["numero"])
         redondeado=float(resultado["resultados"][1][1])

@@ -123,7 +123,7 @@ class TestCalculadora(unittest.TestCase):
         self.assertEqual(nombres, [
             "Aproximación", "Raíces de ecuaciones", "Sistemas lineales",
             "Aproximación", "Sistemas lineales", "Sistemas no lineales",
-            "Interpolación", "Proyecciones",
+            "Interpolación", "Proyecciones", "Diferenciación numérica",
         ])
         # Contrato: preservar la secuencia histórica Hito 2 → Hito 3 → Hito 4,
         # pero sin mostrar nombres de hitos en la interfaz.
@@ -136,6 +136,7 @@ class TestCalculadora(unittest.TestCase):
             "lagrange", "diferencias-divididas",
             "regresion-lineal", "regresion-exponencial",
             "regresion-potencial", "regresion-cuadratica", "series-de-tiempo",
+            "diferenciacion-numerica",
         ]
         self.assertEqual([item["slug"] for tema in TEMAS for item in tema["items"]],orden_esperado)
         vistas=self.client.get("/")
@@ -145,7 +146,7 @@ class TestCalculadora(unittest.TestCase):
         self.assertIn('data-filtro="todos"', html)
         self.assertIn("css/academico.css", html)
         self.assertIn("js/academico.js", html)
-        self.assertEqual(html.count('class="tema-seccion"'), 8)
+        self.assertEqual(html.count('class="tema-seccion"'), 9)
         slugs=[]
         for tema in TEMAS:
             for item in tema["items"]:
@@ -161,6 +162,20 @@ class TestCalculadora(unittest.TestCase):
         estilo=self.client.get("/static/css/academico.css")
         self.assertEqual(estilo.status_code,200)
         self.assertIn(b"#2563eb",estilo.data)
+
+    def test_diferenciacion_numerica(self):
+        ruta = "/api/generico/diferenciacion-numerica"
+        datos = {"f": "x**2", "x": 2, "h": 0.1}
+        r = self.client.post(ruta, json=datos).get_json()
+        self.assertTrue(r["ok"], r)
+        valores = dict(r["resultados"])
+        for nombre, esperado in [("Progresiva", 4.1), ("Regresiva", 3.9), ("Central", 4.0)]:
+            self.assertAlmostEqual(float(valores[nombre]), esperado)
+        self.assertTrue(r["graficas"])
+        self.assertEqual(self.client.post(ruta, json={**datos, "h": 0}).status_code, 400)
+        r = self.client.post(ruta, json={**datos, "f": "sqrt(x)", "x": 0}).get_json()
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(len(r["tablas"][0]["filas"]), 1)
 
     def test_pdf_exporta_procedimientos_y_graficas(self):
         payload={"titulo":"Newton y regresión","formula":"x(n+1)=x(n)-f/f'",

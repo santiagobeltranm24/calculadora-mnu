@@ -1,4 +1,10 @@
 AYUDA = {
+    "diferenciacion-numerica": {
+        "resumen": "Estima la primera derivada usando valores de la función separados por h.",
+        "formula": "Progresiva: [f(x+h) − f(x)]/h; regresiva: [f(x) − f(x−h)]/h; central: [f(x+h) − f(x−h)]/(2h).",
+        "pasos": ["Elige x y un paso h positivo.", "Evalúa los puntos requeridos.", "Sustituye los valores en la fórmula y divide.", "Compara con la derivada exacta si está disponible."],
+        "uso": ["Introduce f(x), x y h.", "Selecciona un método o compara los tres.", "Pulsa Calcular para ver los pasos, errores y gráficas."],
+    },
     "newton-sistemas": {
         "resumen": "Newton-Raphson multivariable para dos ecuaciones F(x,y)=0. Calcula la Jacobiana y resuelve un sistema lineal para obtener el incremento.",
         "formula": "J(Xk) · Δk = −F(Xk); X(k+1) = Xk + λ·Δk (0 < λ ≤ 1)",

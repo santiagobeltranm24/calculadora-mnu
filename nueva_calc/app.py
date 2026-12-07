@@ -6,6 +6,7 @@ from metodos import (
     aproximacion, interpolacion, proyecciones, graficas, no_lineales, importacion, reportes,
 )
 from metodos.ayuda import AYUDA
+from metodos import diferenciacion
 
 app = Flask(__name__)
 
@@ -161,6 +162,21 @@ CAMPO_X_INTERP = {"nombre": "x", "etiqueta": "x a interpolar", "valor": "2.5"}
 CAMPO_X_PROY = {"nombre": "x_proyectar", "etiqueta": "x a proyectar (opcional)", "valor": "6"}
 
 GENERICOS = {
+    "diferenciacion-numerica": {
+        "hito": 4,
+        "seccion": "Diferenciación numérica",
+        "titulo": "Diferenciación numérica",
+        "resumen": "Primera derivada por diferencias progresiva, regresiva y central.",
+        "descripcion": "Aproxima f'(x) mediante diferencias finitas y compara con la derivada simbólica cuando existe.",
+        "funcion": diferenciacion.resolver,
+        "datos": None,
+        "campos": [
+            {"nombre": "f", "etiqueta": "f(x)", "valor": "x**2", "texto": True},
+            {"nombre": "x", "etiqueta": "x a evaluar", "valor": "2"},
+            {"nombre": "h", "etiqueta": "paso h", "valor": "0.1"},
+            {"nombre": "metodo", "etiqueta": "método", "opciones": [["todos", "Comparar los tres"], ["progresiva", "Progresiva"], ["regresiva", "Regresiva"], ["central", "Central"]]},
+        ],
+    },
     "redondeo-truncamiento": {
         "hito": 4,
         "seccion": "Aproximación",
@@ -348,6 +364,7 @@ def _construir_hitos():
                 {"nombre": "Sistemas no lineales", "items": _items(SISTEMAS_NO_LINEALES, 4)},
                 {"nombre": "Interpolación", "items": _items(GENERICOS, 4, "Interpolación")},
                 {"nombre": "Proyecciones", "items": _items(GENERICOS, 4, "Proyecciones")},
+                {"nombre": "Diferenciación numérica", "items": _items(GENERICOS, 4, "Diferenciación numérica")},
             ],
         },
     ]
