@@ -192,6 +192,21 @@ GENERICOS = {
             {"nombre": "n", "etiqueta": "subintervalos n", "valor": "2"},
         ],
     },
+    "simpson-38": {
+        "hito": 4,
+        "seccion": "Integración numérica",
+        "titulo": "Simpson 3/8",
+        "resumen": "Integra mediante polinomios cúbicos; n debe ser múltiplo de 3.",
+        "descripcion": "Regla simple (n = 3) y extendida (n = 6, 9, ...), con subintervalos iguales.",
+        "funcion": integracion.simpson38,
+        "datos": None,
+        "campos": [
+            {"nombre": "f", "etiqueta": "f(x)", "valor": "x**3", "texto": True},
+            {"nombre": "a", "etiqueta": "límite inferior a", "valor": "0"},
+            {"nombre": "b", "etiqueta": "límite superior b", "valor": "3"},
+            {"nombre": "n", "etiqueta": "subintervalos n", "valor": "3"},
+        ],
+    },
     "diferenciacion-numerica": {
         "hito": 4,
         "seccion": "Diferenciación numérica",

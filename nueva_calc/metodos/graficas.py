@@ -48,12 +48,12 @@ def _barycentrica(xs, ys):
     return evaluar
 
 def construir(slug, cuerpo, resultado):
-    if slug in ("trapecio", "simpson-13"):
+    if slug in ("trapecio", "simpson-13", "simpson-38"):
         a,b = sorted((float(cuerpo["a"]),float(cuerpo["b"])))
         fn = numerica(parsear(cuerpo["f"]))
         return [_grafica("Función y aproximación de cuadratura", [
             _serie("f(x)", _muestreo(fn,a,b)),
-            _serie("Segmentos de trapecio" if slug == "trapecio" else "Parábolas de Simpson", resultado["curva_cuadratura"]),
+            _serie("Segmentos de trapecio" if slug == "trapecio" else ("Polinomios cúbicos de Simpson" if slug == "simpson-38" else "Parábolas de Simpson"), resultado["curva_cuadratura"]),
             _serie("Nodos", resultado["nodos"], "puntos")])]
 
     if slug == "diferenciacion-numerica":

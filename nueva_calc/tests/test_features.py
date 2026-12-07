@@ -136,7 +136,7 @@ class TestCalculadora(unittest.TestCase):
             "lagrange", "diferencias-divididas",
             "regresion-lineal", "regresion-exponencial",
             "regresion-potencial", "regresion-cuadratica", "series-de-tiempo",
-            "diferenciacion-numerica", "trapecio", "simpson-13",
+            "diferenciacion-numerica", "trapecio", "simpson-13", "simpson-38",
         ]
         self.assertEqual([item["slug"] for tema in TEMAS for item in tema["items"]],orden_esperado)
         vistas=self.client.get("/")
@@ -177,6 +177,19 @@ class TestCalculadora(unittest.TestCase):
         self.assertEqual(self.client.post(ruta,json={**datos,"n":2.5}).status_code,400)
         r = self.client.post(ruta,json={**datos,"a":2,"b":0,"n":2}).get_json()
         self.assertAlmostEqual(float(dict(r["resultados"])["Integral aproximada"]),-8/3)
+
+    def test_simpson_38(self):
+        ruta = "/api/generico/simpson-38"
+        datos = {"f":"x**3","a":0,"b":3}
+        for n in (3,6,9):
+            r = self.client.post(ruta,json={**datos,"n":n}).get_json()
+            self.assertTrue(r["ok"],r)
+            self.assertAlmostEqual(float(dict(r["resultados"])["Integral aproximada"]),20.25)
+            self.assertTrue(r["graficas"])
+            self.assertEqual([fila[3] for fila in r["tablas"][0]["filas"]], [1 if i in (0,n) else (2 if i%3==0 else 3) for i in range(n+1)])
+        self.assertEqual(self.client.post(ruta,json={**datos,"n":4}).status_code,400)
+        r = self.client.post(ruta,json={**datos,"a":3,"b":0,"n":3}).get_json()
+        self.assertAlmostEqual(float(dict(r["resultados"])["Integral aproximada"]),-20.25)
 
     def test_diferenciacion_numerica(self):
         ruta = "/api/generico/diferenciacion-numerica"

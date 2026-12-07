@@ -1,4 +1,10 @@
 AYUDA = {
+    "simpson-38": {
+        "resumen": "Aproxima la integral con interpolación cúbica en grupos de tres subintervalos.",
+        "formula": "h = (b−a)/n; I ≈ (3h/8)[f(x0)+3Σ f(xi no múltiplos de 3)+2Σ f(xi múltiplos de 3 interiores)+f(xn)].",
+        "pasos": ["Elige n múltiplo positivo de 3.", "Calcula h y los nodos.", "Aplica pesos 1 en extremos, 2 en múltiplos de 3 interiores y 3 en los demás.", "Suma los productos y multiplica por 3h/8."],
+        "uso": ["Introduce f(x), a, b y n.", "Usa n = 3 para la regla simple y n = 6, 9, ... para la extendida."],
+    },
     "trapecio": {
         "resumen": "Estima la integral definida sumando áreas orientadas de trapecios.",
         "formula": "h = (b−a)/n; T = (h/2)[f(x0)+2Σ f(xi)+f(xn)], i = 1,…,n−1.",
