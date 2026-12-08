@@ -146,6 +146,9 @@ class TestCalculadora(unittest.TestCase):
         self.assertIn('data-filtro="todos"', html)
         self.assertIn("css/academico.css", html)
         self.assertIn("js/academico.js", html)
+        self.assertIn("NUMERIX", html)
+        self.assertIn("css/numerix.css", html)
+        self.assertIn("buscador-global", html)
         self.assertEqual(html.count('class="tema-seccion"'), 10)
         slugs=[]
         for tema in TEMAS:

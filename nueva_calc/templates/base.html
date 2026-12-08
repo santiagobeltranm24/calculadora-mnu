@@ -3,26 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#ffffff">
-<title>{% block titulo %}Métodos numéricos{% endblock %} · Calculadora educativa</title>
+<meta name="theme-color" content="#0b1524">
+<script src="{{ url_for('static', filename='js/numerix-theme.js') }}"></script>
+<title>{% block titulo %}Métodos numéricos{% endblock %} · NUMERIX</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/temas.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/academico.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/numerix.css') }}">
 </head>
 <body>
 <a class="enlace-saltar" href="#contenido">Saltar al contenido</a>
 <header class="app-cabecera">
   <div class="cabecera-marca">
     <button type="button" class="boton-menu" id="boton-menu" aria-label="Abrir menú de temas" aria-controls="menu-lateral" aria-expanded="false">☰</button>
-    <a class="marca" href="/" aria-label="Métodos Numéricos, ir al inicio">
-      <span class="marca-icono" aria-hidden="true">∑</span><span class="marca-texto">Métodos <strong>Numéricos</strong></span>
+    <a class="marca" href="/" aria-label="NUMERIX, ir al inicio">
+      <svg class="numerix-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#3786ed" d="M3 42 17 3l11 15-6 13-4-11-8 22z"/><path fill="#25d4e8" d="m18 29 7 16L45 5H34L25 28l-4-8z"/></svg><span class="marca-texto"><strong>NUMERIX</strong><small>Numerical Methods Studio</small></span>
     </a>
   </div>
-  <div class="cabecera-centro">Calculadora de Métodos Numéricos</div>
-  <span class="cabecera-descripcion">✧ Herramienta de aprendizaje</span>
+  <button class="numerix-search" id="abrir-buscador" type="button"><span aria-hidden="true">⌕</span><span>Buscar métodos…</span><kbd>Ctrl K</kbd></button>
+  <div class="numerix-actions"><button id="tema-numerix" class="boton-suave" type="button" aria-label="Cambiar tema">☀ / ☾</button><button id="presentar-numerix" class="boton-suave" type="button" aria-label="Modo presentación" aria-pressed="false">⛶ <span>Presentar</span></button></div>
 </header>
+<dialog id="buscador-global" class="numerix-dialog"><div class="numerix-dialog-head"><h2>Buscar métodos</h2><button id="cerrar-buscador" class="boton-suave" type="button" aria-label="Cerrar búsqueda">✕</button></div><input id="consulta-global" type="search" placeholder="Nombre o tema…" aria-label="Buscar método" autocomplete="off"><div id="resultados-globales">{% for tema in temas %}{% for item in tema['items'] %}<a href="{{ item.ruta }}" data-terminos="{{ tema.nombre }} {{ item.titulo }} {{ item.resumen }}"><strong>{{ item.titulo }}</strong><small>{{ tema.nombre }}</small></a>{% endfor %}{% endfor %}</div><p id="busqueda-vacia" hidden>No se encontraron métodos.</p></dialog>
 <div class="estructura-app">
   <nav class="menu" id="menu-lateral" aria-label="Navegación por temas">
     <a href="/" class="menu__enlace menu__inicio {{ 'activa' if seccion=='inicio' else '' }}"><span aria-hidden="true">⌂</span> Inicio</a>
@@ -30,7 +33,7 @@
     {% for tema in temas %}
     <details class="menu__tema" {% if seccion in tema.slugs or (seccion=='inicio' and loop.index <= 2) %}open{% endif %}>
       <summary class="menu__tema-resumen">
-        <span class="menu__tema-icono" aria-hidden="true">{{ {'Aproximación':'≈', 'Raíces de ecuaciones':'ƒ', 'Sistemas lineales':'▦', 'Sistemas no lineales':'∑', 'Interpolación':'⌁', 'Proyecciones':'↗'}.get(tema.nombre, '•') }}</span>
+        <span class="menu__tema-icono" aria-hidden="true">{{ {'Aproximación':'≈', 'Raíces de ecuaciones':'ƒ', 'Sistemas lineales':'▦', 'Sistemas no lineales':'∑', 'Interpolación':'⌁', 'Proyecciones':'↗', 'Diferenciación numérica':'d/dx', 'Integración numérica':'∫'}.get(tema.nombre, '•') }}</span>
         <span>{{ tema.nombre }}</span><span class="menu__chevron" aria-hidden="true">⌄</span>
       </summary>
       <div class="menu__metodos">
@@ -45,7 +48,7 @@
   <button type="button" class="fondo-menu" id="fondo-menu" aria-label="Cerrar menú"></button>
   <main class="principal" id="contenido">
     {% block contenido %}{% endblock %}
-    <footer class="pie-pagina">Calculadora de Métodos Numéricos · Aprendizaje paso a paso</footer>
+    <footer class="pie-pagina">NUMERIX · Laboratorio de métodos numéricos</footer>
   </main>
 </div>
 {% block librerias %}{% endblock %}
@@ -55,5 +58,6 @@
 <script src="{{ url_for('static', filename='js/procedimientos.js') }}"></script>
 <script src="{{ url_for('static', filename='js/academico.js') }}"></script>
 {% block scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='js/numerix.js') }}"></script>
 </body>
 </html>

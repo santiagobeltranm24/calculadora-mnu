@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block titulo %}Explorar métodos{% endblock %}
 {% block contenido %}
-<p class="etiqueta">Plataforma educativa · Métodos numéricos</p>
+<div class="numerix-hero"><p class="etiqueta">LABORATORIO NUMÉRICO / ESPACIO DE TRABAJO</p>
 <h1>Explora los métodos numéricos</h1>
 <p class="descripcion">Resuelve problemas, comprende cada fórmula y sigue el procedimiento paso a paso. Todos tus métodos están organizados por tema.</p>
+<div class="numerix-overview"><div><span>Métodos disponibles</span><strong>{{ temas|map(attribute='slugs')|map('length')|sum }}</strong></div><div><span>Bloques temáticos</span><strong>{{ temas|length }}</strong></div><div><span>Resolución</span><strong>Paso a paso</strong></div><div><span>Exportación</span><strong>PDF</strong></div></div></div>
 <section class="busqueda-panel" aria-label="Buscar y filtrar métodos">
   <label class="busqueda-etiqueta" for="buscar-metodos">Encuentra un método</label>
   <div class="busqueda-caja"><span aria-hidden="true">⌕</span><input type="search" id="buscar-metodos" placeholder="Buscar método o tema..." autocomplete="off"></div>
@@ -17,13 +18,13 @@
 {% for tema in temas %}
 <section class="tema-seccion" id="{{ tema.ancla }}" data-tema="{{ tema.ancla }}">
   <div class="tema-encabezado">
-    <div class="tema-identidad"><span class="tema-identidad-icono" aria-hidden="true">{{ {'Aproximación':'≈', 'Raíces de ecuaciones':'ƒ', 'Sistemas lineales':'▦', 'Sistemas no lineales':'∑', 'Interpolación':'⌁', 'Proyecciones':'↗'}.get(tema.nombre,'•') }}</span><div><p class="tema-etiqueta">TEMA {{ loop.index }}</p><h2>{{ tema.nombre }}</h2></div></div>
+    <div class="tema-identidad"><span class="tema-identidad-icono" aria-hidden="true">{{ {'Aproximación':'≈', 'Raíces de ecuaciones':'ƒ', 'Sistemas lineales':'▦', 'Sistemas no lineales':'∑', 'Interpolación':'⌁', 'Proyecciones':'↗', 'Diferenciación numérica':'d/dx', 'Integración numérica':'∫'}.get(tema.nombre,'•') }}</span><div><p class="tema-etiqueta">TEMA {{ loop.index }}</p><h2>{{ tema.nombre }}</h2></div></div>
     <span class="tema-cantidad">{{ tema['items']|length }} métodos</span>
   </div>
   <div class="rejilla-inicio">
     {% for item in tema['items'] %}
     <a href="{{ item.ruta }}" class="tarjeta metodo-tarjeta" data-busqueda="{{ (tema.nombre ~ ' ' ~ item.titulo ~ ' ' ~ item.resumen)|lower }}" data-tema="{{ tema.ancla }}">
-      <span class="tarjeta-cabecera"><span class="tarjeta-icono" aria-hidden="true">{{ {'Aproximación':'≈', 'Raíces de ecuaciones':'ƒ', 'Sistemas lineales':'▦', 'Sistemas no lineales':'∑', 'Interpolación':'⌁', 'Proyecciones':'↗'}.get(tema.nombre,'•') }}</span><span class="tarjeta-flecha" aria-hidden="true">↗</span></span>
+      <span class="tarjeta-cabecera"><span class="tarjeta-icono" aria-hidden="true">{{ {'Aproximación':'≈', 'Raíces de ecuaciones':'ƒ', 'Sistemas lineales':'▦', 'Sistemas no lineales':'∑', 'Interpolación':'⌁', 'Proyecciones':'↗', 'Diferenciación numérica':'d/dx', 'Integración numérica':'∫'}.get(tema.nombre,'•') }}</span><span class="tarjeta-flecha" aria-hidden="true">↗</span></span>
       <h3>{{ item.titulo }}</h3><p>{{ item.resumen }}</p>
     </a>
     {% endfor %}

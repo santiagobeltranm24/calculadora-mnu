@@ -1,5 +1,5 @@
 {% if ayuda %}
-<details class="ayuda" open>
+<details class="ayuda" {% if seccion == "errores" %}open{% endif %}>
   <summary>Cómo se resuelve este método</summary>
   <div class="ayuda__cuerpo">
     <div class="ayuda__col">

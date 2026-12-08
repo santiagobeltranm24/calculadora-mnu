@@ -5,10 +5,11 @@
 <p class="etiqueta">Sistemas no lineales</p>
 <h1>Newton-Raphson para sistemas de 2 ecuaciones</h1>
 <p class="descripcion">Resuelve f₁(x,y)=0 y f₂(x,y)=0 con la matriz Jacobiana. Incluye cada sustitución, el incremento, el factor de amortiguación y el error.</p>
-{% include "ayuda.html" %}
+
 <nav class="metodo-navegacion" aria-label="Secciones del método"><a href="#seccion-entradas"><span aria-hidden="true">✎</span>Entradas</a><a href="#seccion-resultados"><span aria-hidden="true">✓</span>Resultados</a><a href="#seccion-procedimiento"><span aria-hidden="true">☷</span>Procedimiento</a><a href="#seccion-tablas"><span aria-hidden="true">▦</span>Iteraciones</a><a href="#seccion-graficas"><span aria-hidden="true">⌁</span>Convergencia</a></nav>
 <section class="bloque bloque--academico">
-  <div class="metodo-grid">
+  <div class="metodo-grid numerix-workspace">
+  {% if ayuda %}<section class="numerix-description"><div class="panel-identificador"><span class="panel-icono" aria-hidden="true">∑</span><h2>Descripción del método</h2></div><p>{{ ayuda.resumen }}</p><div class="numerix-equation">{{ ayuda.formula }}</div>{% include "ayuda.html" %}</section>{% endif %}
   <section class="panel-captura" id="seccion-entradas">
     <div class="panel-identificador"><span class="panel-icono" aria-hidden="true">∑</span><h2>Sistema de ecuaciones</h2></div>
   <div class="tutorial-guia">
@@ -31,11 +32,12 @@
   <p id="estado" class="estado"></p><p id="aviso" class="estado estado--aviso"></p><p id="info" class="estado estado--info"></p>
   <div id="resultados" class="dato-simple"></div>
   <div class="acciones-reporte"><button type="button" id="descargar-pdf" class="boton-suave" disabled>Descargar procedimiento PDF</button></div>
-  <section class="panel-procedimiento" id="seccion-procedimiento"><h2>Procedimiento guiado</h2><div id="tutorial-dinamico"></div></section>
+  
   </section></div>
-  <section class="panel-detalle" id="seccion-tablas">
+  <div class="numerix-development"><section class="panel-procedimiento" id="seccion-procedimiento"><h2>Procedimiento guiado</h2><div id="tutorial-dinamico"></div></section><section class="panel-detalle" id="seccion-tablas">
   <h2>Tabla de iteraciones</h2><div class="tabla-envoltura"><table class="tabla"><thead><tr><th>n</th><th>x</th><th>y</th><th>Error</th><th>Residuo</th></tr></thead><tbody id="filas"></tbody></table></div></section>
   <section class="panel-detalle" id="seccion-graficas"><h2>Convergencia</h2><div id="graficas"></div></section>
+</div>
 </section>
 {% endblock %}
 {% block scripts %}
