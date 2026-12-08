@@ -61,7 +61,7 @@
   </section>
   </div>
   <div class="numerix-development"><section class="panel-procedimiento" id="seccion-procedimiento"><h2>Procedimiento paso a paso</h2><div id="tutorial-dinamico"></div></section><section class="panel-detalle"><h2>Operaciones e iteraciones</h2><div id="detalle"></div></section>
-  <section class="panel-detalle" id="seccion-graficas"><h2>Gráficas de convergencia</h2><div id="graficas"></div></section>
+  <section class="panel-detalle" id="seccion-graficas"><h2>{{ 'Gráficas de convergencia' if m.iterativo else 'Verificación gráfica del sistema' }}</h2><div id="graficas"><p class="nota">Realiza un cálculo para visualizar {{ 'las iteraciones' if m.iterativo else 'la solución y la comprobación Ax = b' }}.</p></div></section>
 </div>
 </section>
 {% endblock %}
@@ -295,16 +295,8 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   dr.innerHTML = `<span>residuo máx |Ax − b|</span><strong>${formatear(r.residuo)}</strong>`;
   solucion.appendChild(dr);
 
-  if (ITERATIVO && {{ m.hito }} === 4 && r.tabla) {
-    const graficas = [{
-      titulo: "Evolución del error por iteración", eje_x: "Iteración", eje_y: "Error absoluto máximo",
-      series: [{ nombre: "Error", tipo: "linea", puntos: r.tabla.map(f => [f.n, f.error]) }]
-    }, {
-      titulo: "Evolución de las incógnitas", eje_x: "Iteración", eje_y: "Valor aproximado",
-      series: Array.from({length: n}, (_, j) => ({nombre: `x${j+1}`, tipo: "linea", puntos: r.tabla.map(f => [f.n, f.valores[j]])}))
-    }];
-    mostrarGraficas(graficas, document.getElementById("graficas"));
-  }
+  const graficas = graficasSistema(A,b,r,ITERATIVO);
+  mostrarGraficas(graficas, document.getElementById("graficas"));
   if (ITERATIVO && r.pasos && r.pasos.length) {
     const titulo = document.createElement("h3");
     titulo.textContent = "Sustituciones paso a paso";
@@ -326,12 +318,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   crearTutorPasos(document.getElementById("tutorial-dinamico"),tutorial);
   const tablaIterativa=ITERATIVO?[{titulo:"Iteraciones",columnas:["n",...Array.from({length:n},(_,i)=>"x"+(i+1)),"Error"],
     filas:r.tabla.map(f=>[f.n,...f.valores,f.error])}]:[];
-  const graficasPDF=(ITERATIVO&&r.tabla)?[
-    {titulo:"Error por iteración",eje_x:"Iteración",eje_y:"Error",
-      series:[{nombre:"Error",tipo:"linea",puntos:r.tabla.map(f=>[f.n,f.error])}]},
-    {titulo:"Evolución de incógnitas",eje_x:"Iteración",eje_y:"Valor",
-      series:Array.from({length:n},(_,j)=>({nombre:"x"+(j+1),tipo:"linea",puntos:r.tabla.map(f=>[f.n,f.valores[j]])}))}
-  ]:[];
+  const graficasPDF=graficas;
   reporteActual={
     titulo:TITULO_REPORTE,formula:FORMULA,parametros:{A,b,x0:cuerpo.x0,tolerancia:cuerpo.tol},
     resultados:[...r.solucion.map((v,i)=>["x"+(i+1),v]),["Residuo máximo",r.residuo]],

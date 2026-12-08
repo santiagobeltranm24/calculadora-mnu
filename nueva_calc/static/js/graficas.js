@@ -142,9 +142,39 @@ function grafica(g,host){
  const instruccion=document.createElement("p");instruccion.className="grafica-ayuda";instruccion.textContent="Rueda: zoom · Arrastra: mover · Acerca el puntero a un punto para ver sus coordenadas.";card.appendChild(instruccion);
  host.appendChild(card);
 }
+// The direct methods have no iterative convergence: plot actual Ax, b and residuals.
+window.graficasSistema=function(A,b,r,iterativo){
+ const n=b.length, x=r.solucion;
+ const ax=A.map(fila=>fila.reduce((s,a,j)=>s+a*x[j],0));
+ const g=[{titulo:"Comprobación de ecuaciones: Ax frente a b",eje_x:"Ecuación",eje_y:"Valor",
+   series:[{nombre:"Ax calculado",tipo:"puntos",puntos:ax.map((v,i)=>[i+1,v])},
+           {nombre:"b original",tipo:"puntos",puntos:b.map((v,i)=>[i+1,v])}]},
+ {titulo:"Residuo absoluto por ecuación",eje_x:"Ecuación",eje_y:"|Ax − b|",
+   series:[{nombre:"Residuo",tipo:"puntos",puntos:ax.map((v,i)=>[i+1,Math.abs(v-b[i])])}]}];
+ if(iterativo && Array.isArray(r.tabla) && r.tabla.length){
+   g.unshift({titulo:"Evolución del error por iteración",eje_x:"Iteración",eje_y:"Error absoluto máximo",
+      series:[{nombre:"Error",tipo:"linea",puntos:r.tabla.map(f=>[f.n,f.error])}]},
+     {titulo:"Evolución de incógnitas",eje_x:"Iteración",eje_y:"Valor aproximado",
+      series:Array.from({length:n},(_,j)=>({nombre:"x"+(j+1),tipo:"linea",puntos:r.tabla.map(f=>[f.n,f.valores[j]])}))});
+ }
+ if(n===2){
+   const cx=x[0],cy=x[1],margen=Math.max(2,Math.abs(cx)*.35,Math.abs(cy)*.35);
+   const series=A.map((fila,i)=>{
+      const [a,c]=fila;
+      const puntos=Math.abs(c)>=Math.abs(a) && c!==0?
+        [cx-margen,cx+margen].map(u=>[u,(b[i]-a*u)/c]):
+        [cy-margen,cy+margen].map(v=>[(b[i]-c*v)/a,v]);
+      return {nombre:"Ecuación "+(i+1),tipo:"linea",puntos};
+   });
+   series.push({nombre:"Solución calculada",tipo:"puntos",puntos:[[cx,cy]]});
+   g.unshift({titulo:"Representación geométrica del sistema 2×2",eje_x:"x₁",eje_y:"x₂",series});
+ }
+ return g;
+};
 window.mostrarGraficas=function(graficas,contenedor){
  if(!contenedor)return;
  contenedor.replaceChildren();
  (graficas||[]).forEach(g=>grafica(g,contenedor));
+ if(!contenedor.childElementCount){const p=document.createElement("p");p.className="nota";p.textContent="No hay datos gráficos disponibles para este cálculo. Revisa el procedimiento y las tablas.";contenedor.appendChild(p);}
 };
 })();

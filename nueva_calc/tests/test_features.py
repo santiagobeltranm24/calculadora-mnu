@@ -181,6 +181,14 @@ class TestCalculadora(unittest.TestCase):
         r = self.client.post(ruta,json={**datos,"a":2,"b":0,"n":2}).get_json()
         self.assertAlmostEqual(float(dict(r["resultados"])["Integral aproximada"]),-8/3)
 
+    def test_rotulos_graficas_sistemas(self):
+        for slug in ("gauss","gauss-jordan"):
+            html=self.client.get("/hito3/"+slug).get_data(as_text=True)
+            self.assertIn("Verificación gráfica del sistema",html)
+        html=self.client.get("/hito3/jacobi").get_data(as_text=True)
+        self.assertIn("Gráficas de convergencia",html)
+        self.assertIn("graficasSistema(A,b,r,ITERATIVO)",html)
+
     def test_desarrollo_completo(self):
         r = self.client.post("/api/raices/newton",json={"f":"x**2-2","x0":1.5,"tol":1e-8,"iter_max":30}).get_json()
         self.assertTrue(r["ok"],r)
