@@ -10,7 +10,7 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether
 from reportlab.graphics.shapes import Drawing, Rect, Line, PolyLine, Circle, String
 
-def _texto(v,limite=2500):
+def _texto(v,limite=30000):
     if v is None:return "-"
     t=str(v)[:limite]
     cambio={"Σ":"Sum","Δ":"Delta","α":"alpha","β":"beta","λ":"lambda","∞":"inf",
@@ -109,7 +109,7 @@ def generar(cuerpo):
     pasos=cuerpo.get("pasos",[])
     if isinstance(pasos,list) and pasos:
         story.append(_p("Procedimiento paso a paso",estilos["Heading2"]))
-        for i,p in enumerate(pasos[:160],1):
+        for i,p in enumerate(pasos,1):
             if not isinstance(p,dict):continue
             story.append(_p(f"{i}. {p.get('titulo','Paso')}",estilos["Heading3"]))
             if p.get("detalle") is not None:story.append(_p(p["detalle"],estilos["BodyText"]))

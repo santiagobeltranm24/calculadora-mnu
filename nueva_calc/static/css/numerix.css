@@ -26,3 +26,14 @@ html,body{background:var(--nx-bg);color:var(--nx-text)}
 @media(max-width:1250px){.numerix-workspace{grid-template-columns:repeat(2,minmax(0,1fr))}.numerix-description{grid-column:1/-1}.numerix-development{grid-template-columns:repeat(2,minmax(0,1fr))}.numerix-development .panel-detalle:has(#ggb){grid-column:1/-1}}
 @media(max-width:960px){.app-cabecera{height:64px;padding:0 12px}.menu{top:64px;height:calc(100vh - 64px)}.cabecera-marca{min-width:0}.numerix-search kbd{display:none}.numerix-development .panel-detalle:has(#detalle){grid-column:1/-1}}
 @media(max-width:650px){.marca-texto small,.numerix-search span:nth-child(2),.numerix-actions #presentar-numerix span{display:none}.numerix-search{flex:0;padding:7px}.numerix-actions{gap:4px}.numerix-actions button{padding:8px;font-size:.72rem}.numerix-logo{width:29px;height:29px}.marca-texto strong{font-size:15px}.app-cabecera{gap:7px}.cabecera-marca{gap:5px}.marca{gap:5px}.numerix-workspace,.numerix-development{grid-template-columns:1fr}.numerix-development .panel-detalle{grid-column:1/-1}.numerix-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.numerix-hero{padding:15px}.rejilla-inicio{grid-template-columns:1fr}.principal{padding:20px 12px 40px}}
+
+/* Notebook-style, fully expanded derivations. */
+.numerix-development .panel-procedimiento{grid-column:1/-1}
+.numerix-development .panel-detalle:has(#cuerpo){grid-column:span 2}
+.tutorial-activo{padding:16px;margin:0;box-shadow:none}
+.tutorial-paso{border-left:2px solid var(--nx-accent);padding:14px 18px;margin:16px 0;background:var(--nx-raised);border-radius:0 9px 9px 0}
+.tutorial-paso h3{color:var(--nx-accent);margin:0 0 12px;font-size:.95rem}
+.tutorial-paso .operacion-numerix{font-family:var(--mono);font-size:.84rem;line-height:1.75;color:var(--nx-text);white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;padding:7px 10px;border-bottom:1px solid var(--nx-line)}
+.tutorial-paso .operacion-numerix:last-child{border-bottom:0}
+.paso-texto{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:650px){.numerix-development .panel-detalle:has(#cuerpo){grid-column:1/-1}.tutorial-paso{padding:10px}.tutorial-paso .operacion-numerix{font-size:.78rem}}

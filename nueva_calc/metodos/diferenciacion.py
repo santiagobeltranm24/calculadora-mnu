@@ -2,6 +2,7 @@
 import math
 import sympy as sp
 from .nucleo import VAR, parsear, numerica, evaluar
+from .desarrollo import evaluar_texto
 
 def resolver(cuerpo):
     x, h = float(cuerpo["x"]), float(cuerpo["h"])
@@ -43,7 +44,15 @@ def resolver(cuerpo):
             er = ea/abs(exacta)*100 if exacta not in (None,0) else None
             resultados.append([nombre, fmt(d)])
             filas.append([nombre, fmt(d), fmt(ea), fmt(er), orden])
-            pasos.append({"titulo": nombre, "detalle": f"f({fmt(a)}) = {fmt(ya)}; f({fmt(b)}) = {fmt(yb)}. f'(x) ≈ ({fmt(yb)} − ({fmt(ya)})) / {fmt(divisor)} = {fmt(d)}. Error absoluto = {fmt(ea)}."})
+            pasos.append({"titulo": nombre, "detalle": "\n".join([
+                f"a = {fmt(x)} + ({i}) × {fmt(h)} = {fmt(a)}",
+                f"b = {fmt(x)} + ({j}) × {fmt(h)} = {fmt(b)}",
+                evaluar_texto("f",expr,a,ya), evaluar_texto("f",expr,b,yb),
+                f"Numerador = {fmt(yb)} − ({fmt(ya)}) = {fmt(yb-ya)}",
+                f"Denominador = ({j} − ({i})) × {fmt(h)} = {fmt(divisor)}",
+                f"f'(x) ≈ {fmt(yb-ya)} / {fmt(divisor)} = {fmt(d)}",
+                f"Error absoluto = |{fmt(d)} − ({fmt(exacta)})| = {fmt(ea)}" if exacta is not None else "Referencia no disponible."
+            ])})
             puntos[a], puntos[b] = ya, yb
             secantes.append({"nombre": nombre, "tipo": "linea", "puntos": [[a,ya],[b,yb]]})
         except (ValueError, OverflowError) as err:

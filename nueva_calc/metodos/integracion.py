@@ -1,6 +1,7 @@
 """Cuadratura de Newton-Cotes cerrada: trapecio y Simpson 1/3."""
 import math
 from .nucleo import VAR, parsear, numerica, evaluar
+from .desarrollo import evaluar_texto
 
 
 def trapecio(cuerpo):
@@ -55,7 +56,8 @@ def _resolver(cuerpo, simpson, tres_octavos=False):
     pasos = [
         {"titulo":"Tamaño del paso", "detalle":f"h = ({fmt(b)} − ({fmt(a)})) / {n} = {fmt(h)}"},
         {"titulo":"Evaluación y ponderación", "detalle":"Los extremos tienen peso 1. " + regla_pesos + " Consulta cada sustitución en la tabla."},
-        {"titulo":"Suma ponderada", "detalle": " + ".join(f"({w} × {fmt(y)})" for w,y in zip(pesos,ys)) + " = " + fmt(suma)},
+        *[{"titulo":f"Nodo {i}: evaluación y peso", "detalle":f"x_{i} = {fmt(a)} + {i} × ({fmt(h)}) ≈ {fmt(x)}\n"+evaluar_texto("f",expr,x,y)+f"\n{w} × ({fmt(y)}) = {fmt(t)}"} for i,(x,y,w,t) in enumerate(zip(xs,ys,pesos,terminos))],
+        {"titulo":"Suma ponderada", "detalle": " + ".join(fmt(t) for t in terminos) + " = " + fmt(suma)},
         {"titulo":"Integral aproximada", "detalle":f"I ≈ ({factor}) × ({fmt(suma)}) = {fmt(integral)}"},
     ]
     curvas = []

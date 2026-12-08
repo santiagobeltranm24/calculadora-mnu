@@ -6,7 +6,7 @@ from metodos import (
     aproximacion, interpolacion, proyecciones, graficas, no_lineales, importacion, reportes,
 )
 from metodos.ayuda import AYUDA
-from metodos import diferenciacion, integracion
+from metodos import diferenciacion, integracion, desarrollo
 
 app = Flask(__name__)
 
@@ -509,7 +509,12 @@ def api_raiz(slug):
     if config is None:
         abort(404)
     cuerpo = request.get_json(force=True)
-    return respuesta_api(lambda: config["funcion"](**convertir_parametros(cuerpo)))
+    def ejecutar():
+        parametros = convertir_parametros(cuerpo)
+        r = config["funcion"](**parametros)
+        r["pasos"] = desarrollo.raices(slug, parametros, r)
+        return r
+    return respuesta_api(ejecutar)
 
 
 @app.route("/api/sistemas/<slug>", methods=["POST"])

@@ -39,9 +39,13 @@ def gauss_pivoteo(A, b):
         for i in range(k + 1, n):
             m = aum[i][k] / aum[k][k]
             multiplicadores.append(f"m{i + 1}{k + 1} = {m:.4f}")
+            operaciones = [f"m = {aum[i][k]:.12g} / ({aum[k][k]:.12g}) = {m:.12g}"]
             for j in range(k, n + 1):
+                previo = aum[i][j]
                 aum[i][j] -= m * aum[k][j]
+                operaciones.append(f"F{i+1}, c{j+1}: {previo:.12g} − ({m:.12g} × {aum[k][j]:.12g}) = {aum[i][j]:.12g}")
             aum[i][k] = 0.0
+            pasos.append({"titulo":f"F{i+1} ← F{i+1} − m·F{k+1}","detalle":"\n".join(operaciones),"matriz":_copia(aum),"pivote":[k,k]})
         if multiplicadores:
             titulo = f"Eliminación en la columna {k + 1} ({', '.join(multiplicadores)})"
         else:
@@ -52,6 +56,8 @@ def gauss_pivoteo(A, b):
     for i in range(n - 1, -1, -1):
         suma = sum(aum[i][j] * x[j] for j in range(i + 1, n))
         x[i] = (aum[i][n] - suma) / aum[i][i]
+        productos = " + ".join(f"({aum[i][j]:.12g} × {x[j]:.12g})" for j in range(i+1,n)) or "0"
+        pasos.append({"titulo":f"Sustitución regresiva: x{i+1}","detalle":f"Suma = {productos} = {suma:.12g}\nx{i+1} = ({aum[i][n]:.12g} − ({suma:.12g})) / ({aum[i][i]:.12g}) = {x[i]:.12g}"})
 
     return {"solucion": x, "pasos": pasos, "residuo": _residuo(A, b, x)}
 
@@ -64,9 +70,10 @@ def gauss_jordan_pivoteo(A, b):
     for k in range(n):
         _pivotear(aum, k, n, pasos)
         pivote = aum[k][k]
+        anterior = aum[k][:]
         aum[k] = [v / pivote for v in aum[k]]
         aum[k][k] = 1.0
-        pasos.append({"titulo": f"Normalización: F{k + 1} ← F{k + 1} / {pivote:.4f}", "matriz": _copia(aum), "pivote": [k, k]})
+        pasos.append({"titulo": f"Normalización: F{k + 1} ← F{k + 1} / {pivote:.4f}", "matriz": _copia(aum), "pivote": [k, k], "detalle":"\n".join(f"{v:.12g} / ({pivote:.12g}) = {nuevo:.12g}" for v,nuevo in zip(anterior,aum[k]))})
 
         for i in range(n):
             if i == k:
@@ -74,9 +81,13 @@ def gauss_jordan_pivoteo(A, b):
             m = aum[i][k]
             if m == 0:
                 continue
+            operaciones = [f"m = {m:.12g}"]
             for j in range(k, n + 1):
+                previo = aum[i][j]
                 aum[i][j] -= m * aum[k][j]
+                operaciones.append(f"F{i+1}, c{j+1}: {previo:.12g} − ({m:.12g} × {aum[k][j]:.12g}) = {aum[i][j]:.12g}")
             aum[i][k] = 0.0
+            pasos.append({"titulo":f"F{i+1} ← F{i+1} − m·F{k+1}","detalle":"\n".join(operaciones),"matriz":_copia(aum),"pivote":[k,k]})
         pasos.append({"titulo": f"Eliminación en la columna {k + 1} (arriba y abajo del pivote)", "matriz": _copia(aum), "pivote": [k, k]})
 
     x = [aum[i][n] for i in range(n)]
@@ -107,7 +118,7 @@ def jacobi(A, b, x0=None, tol=1e-6, iter_max=50):
     convergio = False
 
     for paso in range(1, int(iter_max) + 1):
-        if paso <= 20:
+        if True:
             for i in range(n):
                 terminos = " + ".join(f"({M[i][j]:.6g}·{x[j]:.6g})" for j in range(n) if j != i) or "0"
                 valor = (c[i]-sum(M[i][j]*x[j] for j in range(n) if j != i))/M[i][i]
@@ -120,6 +131,7 @@ def jacobi(A, b, x0=None, tol=1e-6, iter_max=50):
         if not all(math.isfinite(v) for v in nuevo):
             raise ValueError("El método diverge: aparecen valores no finitos")
         error = max(abs(nuevo[i] - x[i]) for i in range(n))
+        procedimiento.append({"titulo":f"Iteración {paso}: error","detalle":"\n".join(f"|{nuevo[i]:.12g} − ({x[i]:.12g})| = {abs(nuevo[i]-x[i]):.12g}" for i in range(n))+f"\nError máximo = {error:.12g}; tolerancia = {tol:.12g}"})
         tabla.append({"n": paso, "valores": nuevo, "error": error})
         x = nuevo
         if error <= tol:
@@ -171,7 +183,7 @@ def gauss_seidel(A, b, x0=None, tol=1e-6, iter_max=50):
             aportes = [(M[i][j], x[j]) for j in range(n) if j != i]
             suma = sum(a*v for a,v in aportes)
             calculado = (c[i]-suma)/M[i][i]
-            if paso <= 20:
+            if True:
                 detalle_suma = " + ".join(f"({a:.6g}·{v:.6g})" for a,v in aportes) or "0"
                 procedimiento.append({"titulo":f"Iteración {paso}, x{i+1}",
                    "detalle":f"x{i+1} = [{c[i]:.6g} − ({detalle_suma})] / {M[i][i]:.6g} = {calculado:.9g}"})
@@ -179,6 +191,7 @@ def gauss_seidel(A, b, x0=None, tol=1e-6, iter_max=50):
         if not all(math.isfinite(v) for v in x):
             raise ValueError("El método diverge: aparecen valores no finitos")
         error = max(abs(x[i] - previo[i]) for i in range(n))
+        procedimiento.append({"titulo":f"Iteración {paso}: error","detalle":"\n".join(f"|{x[i]:.12g} − ({previo[i]:.12g})| = {abs(x[i]-previo[i]):.12g}" for i in range(n))+f"\nError máximo = {error:.12g}; tolerancia = {tol:.12g}"})
         tabla.append({"n": paso, "valores": x[:], "error": error})
         if error <= tol:
             convergio = True

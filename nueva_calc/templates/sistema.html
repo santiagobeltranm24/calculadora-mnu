@@ -202,7 +202,8 @@ function renderPasos(pasos, n, contenedor) {
     const h = document.createElement("h4");
     h.textContent = paso.titulo;
     div.appendChild(h);
-    div.appendChild(renderMatriz(paso, n));
+    if(paso.matriz) div.appendChild(renderMatriz(paso, n));
+    if(paso.detalle){const p=document.createElement("p");p.className="paso-texto";p.textContent=paso.detalle;div.appendChild(p);}
     contenedor.appendChild(div);
   });
 }
@@ -249,6 +250,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   const info = document.getElementById("info");
   const solucion = document.getElementById("solucion");
   const detalle = document.getElementById("detalle");
+  document.getElementById("tutorial-dinamico").replaceChildren();
   aviso.textContent = "";
   info.textContent = "";
   solucion.innerHTML = "";
@@ -318,7 +320,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   const tutorial=[
     {titulo:"Fórmula del método",detalle:FORMULA},
     {titulo:"Sistema inicial",detalle:"A = "+JSON.stringify(A)+"; b = "+JSON.stringify(b)},
-    ...(ITERATIVO?(r.pasos&&r.pasos.length?r.pasos:r.tabla.map(f=>({titulo:"Iteración "+f.n,detalle:"Vector = ("+f.valores.map(v=>formatear(v)).join(", ")+"); error = "+formatear(f.error)}))):(r.pasos||[]).map(v=>({titulo:v.titulo,detalle:v.matriz?JSON.stringify(v.matriz):v.detalle||""}))),
+    ...(ITERATIVO?(r.pasos&&r.pasos.length?r.pasos:r.tabla.map(f=>({titulo:"Iteración "+f.n,detalle:"Vector = ("+f.valores.map(v=>formatear(v)).join(", ")+"); error = "+formatear(f.error)}))):(r.pasos||[])),
     {titulo:"Resultado y residuo",detalle:"x = ("+r.solucion.map(v=>formatear(v)).join(", ")+"); residuo máximo = "+formatear(r.residuo)}
   ];
   crearTutorPasos(document.getElementById("tutorial-dinamico"),tutorial);
@@ -333,7 +335,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   reporteActual={
     titulo:TITULO_REPORTE,formula:FORMULA,parametros:{A,b,x0:cuerpo.x0,tolerancia:cuerpo.tol},
     resultados:[...r.solucion.map((v,i)=>["x"+(i+1),v]),["Residuo máximo",r.residuo]],
-    pasos:ITERATIVO?tutorial:[...tutorial,...(r.pasos||[])],tablas:tablaIterativa,
+    pasos:tutorial,tablas:tablaIterativa,
     graficas:graficasPDF,aviso:r.aviso,info:r.info
   };
   document.getElementById("descargar-pdf").disabled=false;

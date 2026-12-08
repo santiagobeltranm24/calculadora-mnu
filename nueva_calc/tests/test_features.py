@@ -181,6 +181,18 @@ class TestCalculadora(unittest.TestCase):
         r = self.client.post(ruta,json={**datos,"a":2,"b":0,"n":2}).get_json()
         self.assertAlmostEqual(float(dict(r["resultados"])["Integral aproximada"]),-8/3)
 
+    def test_desarrollo_completo(self):
+        r = self.client.post("/api/raices/newton",json={"f":"x**2-2","x0":1.5,"tol":1e-8,"iter_max":30}).get_json()
+        self.assertTrue(r["ok"],r)
+        self.assertEqual(len([p for p in r["pasos"] if p["titulo"].startswith("Iteración")]),len(r["tabla"]))
+        self.assertIn("Cociente",str(r["pasos"]))
+        r = self.client.post("/api/sistemas/gauss",json={"A":[[2,1],[1,3]],"b":[3,4]}).get_json()
+        self.assertTrue(r["ok"],r)
+        self.assertIn("Sustitución regresiva",str(r["pasos"]))
+        r = self.client.post("/api/generico/simpson-38",json={"f":"x**3","a":0,"b":3,"n":3}).get_json()
+        self.assertTrue(r["ok"],r)
+        self.assertEqual(len([p for p in r["pasos"] if p["titulo"].startswith("Nodo")]),4)
+
     def test_simpson_38(self):
         ruta = "/api/generico/simpson-38"
         datos = {"f":"x**3","a":0,"b":3}

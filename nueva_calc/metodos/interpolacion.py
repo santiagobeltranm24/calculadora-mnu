@@ -75,9 +75,12 @@ def newton_adelante(cuerpo):
             raise ValueError("Los valores de x deben estar igualmente espaciados")
 
     columnas = [ys[:]]
-    for k in range(1, n):
+    desarrollo = []
+    for k in range(1,n):
         previa = columnas[-1]
-        columnas.append([previa[i + 1] - previa[i] for i in range(len(previa) - 1)])
+        columna = [previa[i+1]-previa[i] for i in range(len(previa)-1)]
+        columnas.append(columna)
+        desarrollo.extend({"titulo":f"Diferencia de orden {k}, fila {i}","detalle":f"{previa[i+1]:.12g} − ({previa[i]:.12g}) = {v:.12g}"} for i,v in enumerate(columna))
 
     s = (x - xs[0]) / h
     suma = 0.0
@@ -113,7 +116,9 @@ def newton_adelante(cuerpo):
             {"titulo": "Paso 1. Separación uniforme", "detalle": f"h = x1 − x0 = {f6(xs[1])} − {f6(xs[0])} = {f6(h)}"},
             {"titulo": "Paso 2. Variable normalizada", "detalle": f"s = (x − x0) / h = ({f6(x)} − {f6(xs[0])}) / {f6(h)} = {f6(s)}"},
             {"titulo": "Paso 3. Diferencias finitas", "detalle": "Cada columna Δ^k se forma restando valores consecutivos de la columna anterior. Los resultados completos están en la tabla."},
-            {"titulo": "Paso 4. Suma de términos", "detalle": "P(x) = y0 + s·Δy0 + s(s−1)/2!·Δ²y0 + ...; la tabla muestra cada término y suma parcial."},
+            *desarrollo,
+            *[{"titulo":f"Término de orden {fila[0]}","detalle":f"({fila[1]}) × ({fila[2]}) = {fila[3]}\nSuma parcial = {fila[4]}"} for fila in filas_terminos],
+            {"titulo":"Suma final","detalle":f"P(x) ≈ {suma:.12g}"},
         ],
         "aviso": _fuera_de_rango(xs, x),
         "info": "Requiere x igualmente espaciados; es más preciso cuando x está cerca del inicio de la tabla.",
@@ -183,9 +188,12 @@ def diferencias_divididas(cuerpo):
     n = len(xs)
 
     columnas = [ys[:]]
-    for k in range(1, n):
+    desarrollo = []
+    for k in range(1,n):
         previa = columnas[-1]
-        columnas.append([(previa[i + 1] - previa[i]) / (xs[i + k] - xs[i]) for i in range(len(previa) - 1)])
+        columna = [(previa[i+1]-previa[i])/(xs[i+k]-xs[i]) for i in range(len(previa)-1)]
+        columnas.append(columna)
+        desarrollo.extend({"titulo":f"Diferencia dividida de orden {k}, fila {i}","detalle":f"({previa[i+1]:.12g} − ({previa[i]:.12g})) / ({xs[i+k]:.12g} − ({xs[i]:.12g})) = {v:.12g}"} for i,v in enumerate(columna))
 
     coeficientes = [columnas[k][0] for k in range(n)]
 
@@ -222,8 +230,10 @@ def diferencias_divididas(cuerpo):
         ],
         "pasos": [
             {"titulo": "Paso 1. Diferencias divididas", "detalle": "f[x_i,...,x_(i+k)] = (f[x_(i+1),...,x_(i+k)] − f[x_i,...,x_(i+k−1)]) / (x_(i+k)−x_i). Revisa la tabla triangular."},
+            *desarrollo,
             {"titulo": "Paso 2. Coeficientes", "detalle": "Coeficientes por orden: " + ", ".join(f"c{k}={f6(v)}" for k, v in enumerate(coeficientes))},
             {"titulo": "Paso 3. Términos y sumas parciales", "detalle": "P(x) = c0 + c1(x−x0) + c2(x−x0)(x−x1) + ...; la segunda tabla muestra cada multiplicación."},
+            *[{"titulo":f"Término {fila[0]}","detalle":f"({fila[1]}) × ({fila[2]}) = {fila[3]}\nSuma parcial = {fila[4]}"} for fila in filas_terminos],
             {"titulo": "Paso 4. Polinomio resultante", "detalle": f"P(x) = {polinomio_texto(np.atleast_1d(polinomio).tolist())}"},
         ],
         "aviso": _fuera_de_rango(xs, x),
