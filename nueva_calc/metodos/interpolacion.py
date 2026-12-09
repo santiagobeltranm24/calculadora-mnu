@@ -7,6 +7,8 @@ from .nucleo import f6, leer_filas, polinomio_texto
 
 def _puntos(cuerpo, minimo=2):
     filas = leer_filas(cuerpo, 2, minimo)
+    if len(filas)>60:
+        raise ValueError("Usa hasta 60 nodos para el desarrollo de interpolación")
     filas.sort(key=lambda p: p[0])
     xs = [p[0] for p in filas]
     ys = [p[1] for p in filas]
@@ -17,7 +19,10 @@ def _puntos(cuerpo, minimo=2):
 
 def _objetivo(cuerpo):
     try:
-        return float(cuerpo["x"])
+        x = float(cuerpo["x"])
+        if not math.isfinite(x):
+            raise ValueError
+        return x
     except (KeyError, ValueError):
         raise ValueError("Escribe el valor de x a interpolar")
 

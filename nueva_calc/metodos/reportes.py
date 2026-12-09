@@ -19,8 +19,12 @@ def _texto(v,limite=30000):
             "≤":"<=","≥":">=","−":"-","≈":"~","²":"^2","³":"^3","√":"sqrt",
             "ŷ":"y_estimado","x̄":"x_media","ȳ":"y_media","∈":"en","·":"*",
             "π":"pi","θ":"theta","μ":"mu","∑":"sum"}
+    cambio.update({"→":"->","↔":"<->","←":"<-","′":"'","″":"''","—":"-","–":"-","‖":"||",
+                   "≠":"!=","∏":"prod","∫":"integral","∂":"d","∇":"grad","ξ":"xi","ε":"epsilon",
+                   "₀":"_0","₁":"_1","₂":"_2","₃":"_3","ᵢ":"_i","ₖ":"_k","ₙ":"_n","₊":"+",
+                   "⁰":"^0","⁴":"^4","⁵":"^5","⁶":"^6","⁷":"^7","⁸":"^8","⁹":"^9","⁻":"^-"})
     for k,n in cambio.items():t=t.replace(k,n)
-    return unicodedata.normalize("NFC",t).encode("latin-1","replace").decode("latin-1")
+    return "".join(c if ord(c)<256 else unicodedata.name(c,"símbolo") for c in unicodedata.normalize("NFC",t))
 
 def _p(v,style):
     return Paragraph(escape(_texto(v)).replace("\n","<br/>"),style)

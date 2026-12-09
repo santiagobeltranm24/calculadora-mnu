@@ -16,7 +16,10 @@ def resolver(cuerpo):
     }
     if metodo != "todos" and metodo not in opciones:
         raise ValueError("Método desconocido")
-    expr = parsear(cuerpo["f"])
+    restricciones = []
+    expr = parsear(cuerpo["f"], restricciones=restricciones)
+    for parte in restricciones:
+        evaluar(numerica(parte),x)
     if expr.free_symbols - {VAR}:
         raise ValueError("La función solo puede depender de x")
     fn = numerica(expr)

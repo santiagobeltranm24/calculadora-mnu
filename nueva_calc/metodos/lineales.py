@@ -24,7 +24,7 @@ def _residuo(A, b, x):
 
 def _pivotear(aum, k, n, pasos):
     p = max(range(k, n), key=lambda i: abs(aum[i][k]))
-    if abs(aum[p][k]) < EPS:
+    if aum[p][k] == 0 or abs(aum[p][k]) < EPS * max(map(abs,aum[p][:-1])):
         raise ValueError("El sistema es singular: no tiene solución única")
     if p != k:
         aum[k], aum[p] = aum[p], aum[k]
@@ -104,7 +104,7 @@ def jacobi(A, b, x0=None, tol=1e-6, iter_max=50):
     c = [fila[n] for fila in aum]
 
     for i in range(n):
-        if abs(M[i][i]) < EPS:
+        if M[i][i] == 0:
             raise ValueError(f"El elemento diagonal a{i + 1}{i + 1} es cero: reordena las ecuaciones")
 
     dominante = all(
@@ -164,7 +164,7 @@ def gauss_seidel(A, b, x0=None, tol=1e-6, iter_max=50):
     c = [fila[n] for fila in aum]
 
     for i in range(n):
-        if abs(M[i][i]) < EPS:
+        if M[i][i] == 0:
             raise ValueError(f"El elemento diagonal a{i + 1}{i + 1} es cero: reordena las ecuaciones")
 
     dominante = all(

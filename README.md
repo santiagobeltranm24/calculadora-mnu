@@ -1,4 +1,4 @@
-# Calculadora de Métodos Numéricos
+# NUMERIX — Numerical Methods Studio
 
 Aplicación web académica para explorar y ejecutar métodos numéricos. El proyecto reúne explicaciones, formularios interactivos, tablas de iteraciones y resultados para el estudio de análisis numérico.
 
@@ -10,27 +10,27 @@ Puedes descargar el proyecto completo en formato ZIP desde este enlace:
 
 Después de descomprimirlo, sigue los pasos de [Ejecución local](#ejecución-local) para instalar las dependencias e iniciar la aplicación en tu computadora.
 
-## Funcionalidades
+## Funcionalidades de NUMERIX
 
-### Hito 2 — Aproximación y raíces
-- Análisis de errores de redondeo.
-- Método de punto fijo.
-- Newton-Raphson y Newton de segundo orden.
-- Visualización de funciones y apoyo gráfico con GeoGebra.
+La navegación conserva el orden del catálogo. El buscador, los temas claro y oscuro y el modo presentación permiten usar el estudio en clase. Los procedimientos se abren completos y se pueden recorrer paso a paso. KaTeX se sirve localmente desde `static/katex` con su licencia MIT. GeoGebra requiere conexión externa.
 
-### Hito 3 — Raíces y sistemas lineales
-- Bisección, falsa posición y secante.
-- Eliminación de Gauss con pivoteo parcial.
-- Gauss-Jordan con pivoteo parcial.
-- Método iterativo de Jacobi.
-
-### Hito 4 — Interpolación y proyecciones
-- Redondeo y truncamiento.
-- Desarrollo de Taylor.
-- Gauss-Seidel.
+- Aproximación, conversión de base, errores, propagación de primer orden, redondeo, truncamiento y Taylor.
+- Punto fijo, Newton, Newton de segundo orden, bisección, falsa posición y secante. Las curvas locales y las tablas permiten contrastar las aproximaciones.
+- Gauss y Gauss-Jordan con pivoteo, Jacobi, Gauss-Seidel y Newton para sistemas de dos ecuaciones.
 - Interpolación lineal, Newton hacia adelante, Lagrange y diferencias divididas.
-- Regresión lineal, exponencial, potencial y cuadrática.
-- Series de tiempo.
+- Regresiones lineal, exponencial, potencial y cuadrática, además de series de tiempo. Los modelos logarítmicos se ajustan en la escala transformada y se evalúan en la original.
+- Diferencias progresiva, regresiva y central. El término principal del truncamiento presupone suavidad local.
+- Trapecio y Simpson 1/3 y 3/8 simples y compuestos. Para Simpson usa respectivamente múltiplos de 2 y 3. Con x^3 entre 0 y 3 y n = 3, Simpson 3/8 da 81/4.
+
+## Precisión y alcance
+
+El error absoluto compara el cálculo de máquina con una referencia simbólica o una evaluación numérica que solicita 45 dígitos a SymPy. La precisión solicitada no garantiza cifras correctas para toda función. Con referencia cero, los errores relativo y porcentual quedan indefinidos. La cota de truncamiento se distingue del cálculo por 33 muestras, que puede omitir extremos. Se admiten integrales propias con dominio verificable. No se resuelven integrales impropias por valor principal.
+
+Se admiten expresiones de hasta 300 caracteres con operadores aritméticos, potencias, x, pi, E y funciones como sin(x), exp(x), sqrt(x), log(x) y abs(x). Usa multiplicación explícita. El análisis de dominio y derivabilidad no demuestra regularidad en todos los casos. El límite temporal de 10 segundos opera en el hilo principal de trabajadores síncronos Linux.
+
+Las tablas de datos admiten importación CSV y Excel. Los informes PDF usan fórmulas en texto y gráficas vectoriales. Si se supera 1 MB de datos de reporte, abre todos los pasos y usa la impresión del navegador. Máximos generales de 500 filas, 60 nodos de interpolación, 20 ecuaciones, 500 iteraciones y 200 subintervalos. Algunos métodos imponen límites menores.
+
+Ejecuta `python -m unittest discover -s tests` desde `nueva_calc` con las dependencias instaladas y Node.js disponible para comprobar JavaScript.
 
 ## Tecnologías
 
@@ -109,7 +109,7 @@ El repositorio incluye una configuración `render.yaml` para desplegarla como se
 1. Inicia sesión en Render y conecta tu cuenta de GitHub.
 2. Selecciona **New → Blueprint** y elige este repositorio.
 3. Render detectará `render.yaml`; revisa la configuración y crea el servicio.
-4. Cuando termine el despliegue, Render proporcionará una URL pública `onrender.com).
+4. Cuando termine el despliegue, Render proporcionará una URL pública en Render.
 
 El plan gratuito de Render puede suspender el servicio tras un periodo sin actividad; la primera visita posterior puede tardar unos segundos.
 
@@ -125,7 +125,7 @@ Proyecto académico desarrollado por **Santiago Beltrán**.
 
 ## Optimización de series de tiempo
 
-En **Hito 4 → Series de tiempo**, puedes elegir el promedio móvil (k) o el suavizamiento exponencial (α).
+En **Series de tiempo**, puedes elegir el promedio móvil (k) o el suavizamiento exponencial (α).
 
 - **Manual:** escribes k o α y calculas el pronóstico.
 - **Buscar mejor parámetro automáticamente:** compara k enteros válidos o α desde 0.05 hasta 1.00 en pasos de 0.05.

@@ -33,7 +33,12 @@ def _resolver(cuerpo, simpson, tres_octavos=False):
     h = (b-a)/n
     if not math.isfinite(h) or (a != b and h == 0):
         raise ValueError("Intervalo fuera de rango")
-    expr = parsear(cuerpo["f"])
+    restricciones = []
+    expr = parsear(cuerpo["f"], restricciones=restricciones)
+    dominio = sp.Interval(*sorted([sp.Rational(str(a)),sp.Rational(str(b))]))
+    for parte in restricciones:
+        if continuous_domain(parte, VAR, dominio) != dominio:
+            raise ValueError("La expresión original no está definida en todo el intervalo")
     if expr.free_symbols - {VAR}:
         raise ValueError("La función solo puede depender de x")
     fn = numerica(expr)

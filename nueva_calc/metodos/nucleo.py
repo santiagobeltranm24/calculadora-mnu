@@ -32,7 +32,7 @@ CONTEXTO = {
 ALFABETO = "0123456789ABCDEF"
 
 
-def parsear(expresion, contexto=CONTEXTO):
+def parsear(expresion, contexto=CONTEXTO, restricciones=None):
     """Construye expresiones sin ejecutar código ni resolver atributos."""
     if not isinstance(expresion, str) or len(expresion) > 300:
         raise ValueError("Escribe una función de hasta 300 caracteres")
@@ -60,6 +60,11 @@ def parsear(expresion, contexto=CONTEXTO):
             a, b = hijo(n.left), hijo(n.right)
             if isinstance(n.op, ast.Pow) and (b.has(sp.Pow) or any(abs(v)>100 for v in b.atoms(sp.Number))):
                 raise ValueError("Exponente demasiado complejo")
+            if restricciones is not None:
+                if isinstance(n.op,ast.Div):
+                    restricciones.append(1/b)
+                if isinstance(n.op,ast.Pow):
+                    restricciones.append(sp.Pow(a,b,evaluate=False))
             if isinstance(n.op, ast.Div) and b == 0:
                 raise ValueError("División entre cero")
             if isinstance(n.op, ast.Pow) and any(isinstance(t, ast.Pow) for t in ast.walk(n.left)) and not a.free_symbols:
@@ -68,7 +73,11 @@ def parsear(expresion, contexto=CONTEXTO):
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and len(n.args)==1 and not n.keywords:
             fn = contexto.get(n.func.id)
             if callable(fn):
-                return fn(hijo(n.args[0]))
+                argumento = hijo(n.args[0])
+                valor = fn(argumento)
+                if restricciones is not None:
+                    restricciones.append(valor)
+                return valor
         raise ValueError("Variable, función u operación no admitida")
 
     expr = construir(raiz.body)
