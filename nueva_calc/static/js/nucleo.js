@@ -122,7 +122,7 @@ async function descargarPDFReporte(reporte, nombre="procedimiento-metodos-numeri
   if(!respuesta.ok){
     let mensaje="No se pudo generar el PDF";
     try{const d=await respuesta.json();mensaje=d.mensaje||mensaje;}catch(_){}
-    throw new Error(mensaje);
+    throw new Error(mensaje+" También puedes usar Imprimir → Guardar como PDF con todos los pasos visibles.");
   }
   const blob=await respuesta.blob();
   if(blob.type!=="application/pdf")throw new Error("El servidor no devolvió un PDF válido");

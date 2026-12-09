@@ -12,13 +12,15 @@ from reportlab.graphics.shapes import Drawing, Rect, Line, PolyLine, Circle, Str
 
 def _texto(v,limite=30000):
     if v is None:return "-"
-    t=str(v)[:limite]
+    t=str(v)
+    if len(t)>limite:
+        raise ValueError("Texto demasiado largo para PDF. Usa Imprimir → Guardar como PDF.")
     cambio={"Σ":"Sum","Δ":"Delta","α":"alpha","β":"beta","λ":"lambda","∞":"inf",
             "≤":"<=","≥":">=","−":"-","≈":"~","²":"^2","³":"^3","√":"sqrt",
             "ŷ":"y_estimado","x̄":"x_media","ȳ":"y_media","∈":"en","·":"*",
             "π":"pi","θ":"theta","μ":"mu","∑":"sum"}
     for k,n in cambio.items():t=t.replace(k,n)
-    return unicodedata.normalize("NFKD",t).encode("latin-1","replace").decode("latin-1")
+    return unicodedata.normalize("NFC",t).encode("latin-1","replace").decode("latin-1")
 
 def _p(v,style):
     return Paragraph(escape(_texto(v)).replace("\n","<br/>"),style)
@@ -27,7 +29,13 @@ def _tabla(tabla,estilos):
     cols=tabla.get("columnas",[])
     filas=tabla.get("filas",[])
     if not isinstance(cols,list) or not isinstance(filas,list) or not cols:return []
-    cols=cols[:10];filas=filas[:220]
+    if len(cols)>9:
+        bloques=[]
+        for i in range(1,len(cols),8):
+            indices=[0,*range(i,min(i+8,len(cols)))]
+            bloques.extend(_tabla({"columnas":[cols[j] for j in indices],
+                "filas":[[fila[j] if j<len(fila) else "" for j in indices] for fila in filas]},estilos))
+        return bloques
     data=[[ _p(c,estilos["CellHead"]) for c in cols]]
     for fila in filas:
         if not isinstance(fila,list):continue
@@ -46,9 +54,9 @@ def _tabla(tabla,estilos):
 def _grafica(g):
     series=g.get("series",[]) if isinstance(g,dict) else []
     validas=[]
-    for s in series[:6]:
+    for s in series:
         puntos=[]
-        for p in s.get("puntos",[])[:500]:
+        for p in s.get("puntos",[]):
             try:
                 a,b=float(p[0]),float(p[1])
                 if math.isfinite(a) and math.isfinite(b):puntos.append((a,b))
@@ -60,7 +68,8 @@ def _grafica(g):
     ymin,ymax=min(p[1] for p in allp),max(p[1] for p in allp)
     dx=xmax-xmin or 1.;dy=ymax-ymin or 1.
     xmin-=dx*.05;xmax+=dx*.05;ymin-=dy*.12;ymax+=dy*.12
-    W,H=510,235;L,R,B,T=50,18,35,22
+    T=22+12*((len(validas)-1)//3)
+    W,H=510,213+T;L,R,B=50,18,35
     X=lambda x:L+(x-xmin)/(xmax-xmin)*(W-L-R)
     Y=lambda y:B+(y-ymin)/(ymax-ymin)*(H-B-T)
     d=Drawing(W,H)
@@ -78,7 +87,7 @@ def _grafica(g):
             d.add(PolyLine([z for p in ps for z in (X(p[0]),Y(p[1]))],strokeColor=c,strokeWidth=1.6,fillColor=None))
         if s.get("tipo")=="puntos" or len(ps)<=24:
             for px,py in ps:d.add(Circle(X(px),Y(py),2.4,fillColor=c,strokeColor=None))
-        d.add(String(L+i*77,H-11,_texto(s.get("nombre","Serie"))[:13],fontSize=7,fillColor=c))
+        d.add(String(L+(i%3)*150,H-11-12*(i//3),_texto(s.get("nombre","Serie"))[:36],fontSize=7,fillColor=c))
     return d
 
 def generar(cuerpo):
@@ -98,12 +107,12 @@ def generar(cuerpo):
     params=cuerpo.get("parametros",{})
     if isinstance(params,dict):
         story.append(_p("Datos de entrada",estilos["Heading2"]))
-        for clave,val in list(params.items())[:30]:
+        for clave,val in params.items():
             story.append(_p(f"{clave}: {val}",estilos["BodyText"]))
     resultados=cuerpo.get("resultados",[])
     if isinstance(resultados,list) and resultados:
         story.append(_p("Resultados",estilos["Heading2"]))
-        for par in resultados[:35]:
+        for par in resultados:
             if isinstance(par,list) and len(par)>=2:
                 story.append(_p(f"{par[0]}: {par[1]}",estilos["BodyText"]))
     pasos=cuerpo.get("pasos",[])
@@ -116,16 +125,16 @@ def generar(cuerpo):
             if isinstance(p.get("matriz"),list):
                 m=p["matriz"]
                 if m and isinstance(m[0],list):
-                    story.extend(_tabla({"columnas":[f"c{j+1}" for j in range(min(10,len(m[0])))],"filas":m},estilos))
+                    story.extend(_tabla({"columnas":[f"c{j+1}" for j in range(len(m[0]))],"filas":m},estilos))
     tablas=cuerpo.get("tablas",[])
     if isinstance(tablas,list):
-        for tab in tablas[:12]:
+        for tab in tablas:
             if not isinstance(tab,dict):continue
             story.append(_p(tab.get("titulo","Tabla de cálculo"),estilos["Heading2"]))
             story.extend(_tabla(tab,estilos))
     graficas=cuerpo.get("graficas",[])
     if isinstance(graficas,list):
-        for g in graficas[:6]:
+        for g in graficas:
             if not isinstance(g,dict):continue
             graf=_grafica(g)
             if graf:

@@ -50,6 +50,7 @@
       <tbody id="cuerpo"></tbody>
     </table>
   </div></section>
+  <div id="curvas-locales"></div>
   {% if m.grafica %}<section class="panel-detalle" id="seccion-graficas"><h2>Gráfica de la función</h2><div id="ggb" class="pantalla"></div></section>{% endif %}
 </div>
 </section>
@@ -91,6 +92,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   const resumen = document.getElementById("resumen");
   const tbody = document.getElementById("cuerpo");
   tbody.innerHTML = "";
+  document.getElementById("curvas-locales").replaceChildren();
   document.getElementById("tutorial-dinamico").replaceChildren();
   resumen.innerHTML = "";
   reporteActual=null;
@@ -141,13 +143,13 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
     {titulo:"Resultado y verificación",detalle:"Raíz aproximada = "+formatear(r.raiz)+"; error final = "+errorFinal+". "+(r.convergio?"Cumple la tolerancia.":"No cumple la tolerancia solicitada.")}
   ];
   crearTutorPasos(document.getElementById("tutorial-dinamico"),pasos);
+  mostrarGraficas(r.graficas,document.getElementById("curvas-locales"));
   reporteActual={
     titulo:TITULO,formula:FORMULA,parametros:cuerpo,
     resultados:[["Raíz aproximada",r.raiz],["Iteraciones",r.iteraciones],["Error final",errorFinal]],
     pasos,tablas:[{titulo:"Tabla completa de iteraciones",columnas:{{ m.columnas | map('last') | list | tojson }},
       filas:r.tabla.map(f=>CLAVES.map(k=>f[k]??null))}],
-    graficas:[{titulo:"Puntos visitados",eje_x:"x",eje_y:"f(x)",
-      series:[{nombre:"Evaluaciones",tipo:"puntos",puntos:r.puntos||[]}]}],
+    graficas:r.graficas,
     aviso:r.aviso,info:r.info
   };
   document.getElementById("descargar-pdf").disabled=false;

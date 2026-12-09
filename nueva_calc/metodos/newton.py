@@ -15,6 +15,9 @@ def ejecutar(f, x0, tol=1e-6, iter_max=50):
 
     for paso in range(1, int(iter_max) + 1):
         fxi = evaluar(fn, xi)
+        if fxi == 0:
+            convergio = True
+            break
         dfxi = evaluar(dfn, xi)
         if dfxi == 0:
             raise ValueError(f"La derivada se anula en x = {xi}")

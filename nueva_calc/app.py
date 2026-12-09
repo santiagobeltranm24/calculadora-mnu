@@ -555,6 +555,7 @@ def api_raiz(slug):
     def ejecutar():
         parametros = convertir_parametros(cuerpo)
         r = config["funcion"](**parametros)
+        r["graficas"] = graficas.raices(parametros, r)
         r["pasos"] = desarrollo.raices(slug, parametros, r)
         return r
     return respuesta_api(ejecutar)
@@ -595,6 +596,7 @@ def api_generico(slug):
                 resultado["graficas"] = graficas.construir(slug, cuerpo, resultado)
             except (ValueError, OverflowError, ZeroDivisionError, TypeError):
                 resultado["graficas"] = []
+                resultado["aviso"] = (resultado.get("aviso") or "")+" No se pudo construir la gráfica para estos datos."
         return resultado
     return respuesta_api(ejecutar)
 

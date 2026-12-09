@@ -18,7 +18,7 @@ function num(n){
  return Math.abs(n)>=1e5||(Math.abs(n)<.0001&&n!==0)?n.toExponential(2):Number(n.toPrecision(6)).toString();
 }
 function grafica(g,host){
- const data=(g.series||[]).slice(0,9).map(s=>({
+ const data=(g.series||[]).map(s=>({
     nombre:String(s.nombre||"Serie"),tipo:s.tipo||"linea",
     puntos:(s.puntos||[]).slice(0,4000).map(v=>[Number(v[0]),Number(v[1])]).filter(p=>p.every(Number.isFinite))
  })).filter(s=>s.puntos.length);
@@ -40,6 +40,7 @@ function grafica(g,host){
  const points=data.flatMap(s=>s.puntos);
  let x1=Math.min(...points.map(p=>p[0])),x2=Math.max(...points.map(p=>p[0]));
  let y1=Math.min(...points.map(p=>p[1])),y2=Math.max(...points.map(p=>p[1]));
+ if(data.some(s=>s.tipo==="area")){y1=Math.min(0,y1);y2=Math.max(0,y2);}
  let dx=x2-x1||Math.max(1,Math.abs(x1)*.12),dy=y2-y1||Math.max(1,Math.abs(y1)*.12);
  const home={xmin:x1-dx*.04,xmax:x2+dx*.04,ymin:y1-dy*.12,ymax:y2+dy*.12};
  let vista={...home};
@@ -72,6 +73,11 @@ function grafica(g,host){
    const curvas=elemento("g",{"clip-path":"url(#grafclip-"+identificador+")"},group);
    data.forEach((s,i)=>{
      const color=COLORES[i%COLORES.length];
+     if(s.tipo==="area"){
+       const pts=s.puntos;
+       const area=[[pts[0][0],0],...pts,[pts[pts.length-1][0],0]];
+       elemento("polygon",{points:area.map(([x,y])=>[escX(x),escY(y)].join(",")).join(" "),fill:color,"fill-opacity":.16},curvas);
+     }
      if(s.tipo!=="puntos"&&s.puntos.length>1)
        elemento("polyline",{points:s.puntos.map(p=>escX(p[0]).toFixed(2)+","+escY(p[1]).toFixed(2)).join(" "),fill:"none",stroke:color,"stroke-width":2.5,"stroke-linecap":"round","stroke-linejoin":"round"},curvas);
      if(s.tipo==="puntos"||s.puntos.length<30)

@@ -210,3 +210,9 @@ table.matriz td.pivote{background:#dbeafe;color:#1d4ed8}
  .grafica-marco svg{min-width:330px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tarjeta,.menu{transition:none}}
+
+.formula-numerix { max-width:100%; overflow-x:auto; padding:.5rem .75rem; border-inline-start:3px solid #488bdf; background:rgba(74,135,220,.07); border-radius:.35rem }
+.formula-numerix .katex-display { margin:.4em 0; width:max-content; min-width:100% }
+.tutorial-paso,.tutorial-tarjeta,.tutorial-activo,.panel-procedimiento { min-width:0; overflow-wrap:anywhere }
+@media(max-width:600px){.formula-numerix{font-size:.86rem}.tutorial-controles{flex-wrap:wrap}}
+@media(prefers-reduced-motion:no-preference){.tutorial-tarjeta{animation:entradaPaso .18s ease-out}@keyframes entradaPaso{from{opacity:.55}to{opacity:1}}}

@@ -20,7 +20,9 @@ def _cuantizar(valor, cantidad, tipo, modo):
 
 def _errores(original, aproximado):
     ea = abs(original - aproximado)
-    er = ea / abs(original) if original != 0 else Decimal(0)
+    if not original:
+        return float(ea), None, None
+    er = ea / abs(original)
     return float(ea), float(er), float(er * 100)
 
 
@@ -29,6 +31,8 @@ def redondeo_truncamiento(cuerpo):
         original = Decimal(str(cuerpo["numero"]).strip())
     except (InvalidOperation, KeyError):
         raise ValueError("Escribe un número válido")
+    if not original.is_finite() or abs(original.adjusted())>300:
+        raise ValueError("Número fuera de rango")
     cantidad = int(cuerpo["cantidad"])
     tipo = cuerpo.get("tipo", "decimales")
     if cantidad < 0 or cantidad > 30:
@@ -71,6 +75,8 @@ def redondeo_truncamiento(cuerpo):
 def taylor(cuerpo):
     expr = parsear(cuerpo["f"])
     a = float(cuerpo["a"])
+    if not float(cuerpo["n"]).is_integer():
+        raise ValueError("Orden de Taylor no entero")
     n = int(cuerpo["n"])
     x = float(cuerpo["x"])
     if n < 0 or n > 12:

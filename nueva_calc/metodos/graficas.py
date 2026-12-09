@@ -53,14 +53,14 @@ def construir(slug, cuerpo, resultado):
         fn = numerica(parsear(cuerpo["f"]))
         return [_grafica("Función y aproximación de cuadratura", [
             _serie("f(x)", _muestreo(fn,a,b)),
-            _serie("Segmentos de trapecio" if slug == "trapecio" else ("Polinomios cúbicos de Simpson" if slug == "simpson-38" else "Parábolas de Simpson"), resultado["curva_cuadratura"]),
+            _serie("Segmentos de trapecio" if slug == "trapecio" else ("Polinomios cúbicos de Simpson" if slug == "simpson-38" else "Parábolas de Simpson"), resultado["curva_cuadratura"], "area"),
             _serie("Nodos", resultado["nodos"], "puntos")])]
 
     if slug == "diferenciacion-numerica":
         puntos = resultado["puntos_diferencias"]
         inicio, fin = _rango([p[0] for p in puntos])
         fn = numerica(parsear(cuerpo["f"]))
-        return [_grafica("Función y secantes de diferencias finitas", [
+        return [_grafica("Función, tangente y secantes", [
             _serie("f(x)", _muestreo(fn, inicio, fin)),
             _serie("Puntos evaluados", puntos, "puntos"),
             *resultado["secantes"]])]
@@ -128,3 +128,22 @@ def construir(slug, cuerpo, resultado):
         return [_grafica("Datos reales y pronósticos",[
             _serie("Valores reales",reales),_serie("Pronósticos",previstos)],"Periodo t","Valor")]
     return []
+
+
+def raices(parametros, r):
+    fija = "g" in parametros
+    fn = numerica(parsear(parametros["g" if fija else "f"]))
+    xs = [p[0] for p in r["puntos"]] + [r["raiz"]]
+    a,b = _rango(xs)
+    series = [_serie("g(x)" if fija else "f(x)",_muestreo(fn,a,b)),
+              _serie("Evaluaciones",r["puntos"],"puntos")]
+    if fija:
+        series.append(_serie("y = x",[(a,a),(b,b)]))
+    if r["convergio"]:
+        z = r["raiz"]
+        series.append(_serie("Punto fijo" if fija else "Raíz aproximada",[(z,z if fija else fn(z))],"puntos"))
+    curvas = [_grafica("Función y aproximaciones",series)]
+    errores = [(fila["n"],fila["error"]) for fila in r["tabla"] if fila["error"] is not None]
+    if errores:
+        curvas.append(_grafica("Error por iteración",[_serie("Error",errores)],"Iteración","Error"))
+    return curvas

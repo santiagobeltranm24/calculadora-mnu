@@ -90,7 +90,7 @@ def lineal(cuerpo):
     _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} + ({b:.10g}) × ({t})", xp, proyeccion)
     return _armar(
         f"y = {a:.6g} + {b:.6g}·x",
-        [["a (intercepto)", f6(a)], ["b (pendiente)", f6(b)], ["coeficiente de correlación r", f6(r) if r is not None else "no definido"]],
+        [["a (intercepto)", repr(a)], ["b (pendiente)", repr(b)], ["coeficiente de correlación r", f6(r) if r is not None else "no definido"]],
         tabla, ["i", "x", "y", "x·y", "x²", "ŷ", "y − ŷ"], r2, sse, proyeccion, pasos,
         "Modelo y = a + b·x ajustado por mínimos cuadrados.",
     )
@@ -126,7 +126,7 @@ def exponencial(cuerpo):
     _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} × exp({b:.10g} × ({t}))", xp, proyeccion, logy=True)
     return _armar(
         f"y = {a:.6g}·e^({b:.6g}·x)",
-        [["a", f6(a)], ["b", f6(b)]],
+        [["a", repr(a)], ["b", repr(b)]],
         tabla, ["i", "x", "y", "ln y", "x·ln y", "x²", "ŷ"], r2, sse, proyeccion, pasos,
         "El R² se calcula sobre los valores originales de y.",
     )
@@ -165,7 +165,7 @@ def potencial(cuerpo):
     _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} × ({t})^({b:.10g})", xp, proyeccion, logx=True, logy=True)
     return _armar(
         f"y = {a:.6g}·x^{b:.6g}",
-        [["a", f6(a)], ["b", f6(b)]],
+        [["a", repr(a)], ["b", repr(b)]],
         tabla, ["i", "x", "y", "ln x", "ln y", "ln x·ln y", "(ln x)²", "ŷ"], r2, sse, proyeccion, pasos,
         "El R² se calcula sobre los valores originales de y.",
     )
@@ -232,7 +232,7 @@ def cuadratica(cuerpo):
     _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} + ({b:.10g}) × ({t}) + ({c:.10g}) × ({t})²", xp, proyeccion)
     return _armar(
         f"y = {a:.6g} + {b:.6g}·x + {c:.6g}·x²",
-        [["a", f6(a)], ["b", f6(b)], ["c", f6(c)]],
+        [["a", repr(a)], ["b", repr(b)], ["c", repr(c)]],
         tabla, ["i", "x", "y", "x²", "x³", "x⁴", "x·y", "x²·y", "ŷ"], r2, sse, proyeccion, pasos,
         "Modelo y = a + b·x + c·x² ajustado por mínimos cuadrados.",
     )

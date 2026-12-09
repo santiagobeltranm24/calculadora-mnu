@@ -75,6 +75,23 @@
 
 {% block scripts %}
 <script>
+function informe(id,r) {
+  const panel=document.getElementById("seccion-"+id);
+  panel.querySelector(".informe")?.remove();
+  if(!r.ok)return;
+  const host=document.createElement("div");host.className="informe";panel.appendChild(host);
+  const parametros=Object.fromEntries([...panel.querySelectorAll("input")].map(e=>[e.id,e.value]));
+  const resultados=[...panel.querySelectorAll(".dato-simple > div")].map(e=>[e.firstElementChild.textContent,e.lastElementChild.textContent]);
+  const titulo=panel.querySelector("h3").textContent;
+  const formula=panel.querySelector(".nota").textContent;
+  const graficas=id==="base"?[]:[{titulo:"Comparación",series:resultados.filter(([k])=>k==="error absoluto"||k.startsWith("EA estimado")).map(([nombre,v],i)=>({nombre,tipo:"puntos",puntos:[[i,Number(v)]]}))}];
+  crearTutorPasos(host,r.pasos);
+  const graf=document.createElement("div");host.appendChild(graf);
+  mostrarGraficas(graficas,graf);
+  const pdf=document.createElement("button");pdf.className="boton-suave";pdf.textContent="Descargar procedimiento PDF";
+  pdf.onclick=()=>descargarPDFReporte({titulo,parametros,formula,pasos:r.pasos,resultados,graficas}).catch(e=>alert(e.message));
+  host.appendChild(pdf);
+}
 document.getElementById("f-base").addEventListener("submit", async (e) => {
   e.preventDefault();
   const r = await llamarApi("/api/base", {
@@ -84,6 +101,7 @@ document.getElementById("f-base").addEventListener("submit", async (e) => {
   const msg = document.getElementById("msg-base");
   const res = document.getElementById("res-base");
   if (!r.ok) {
+    informe("base",r);
     msg.className = "estado estado--error";
     msg.textContent = "error: " + r.mensaje;
     res.innerHTML = "";
@@ -92,6 +110,7 @@ document.getElementById("f-base").addEventListener("submit", async (e) => {
   msg.className = "estado estado--ok";
   msg.textContent = "conversión realizada";
   res.innerHTML = `<div><span>resultado</span><strong>${r.convertido}</strong></div>`;
+  informe("base",r);
 });
 
 document.getElementById("f-comparar").addEventListener("submit", async (e) => {
@@ -103,6 +122,7 @@ document.getElementById("f-comparar").addEventListener("submit", async (e) => {
   const msg = document.getElementById("msg-comparar");
   const res = document.getElementById("res-comparar");
   if (!r.ok) {
+    informe("comparar",r);
     msg.className = "estado estado--error";
     msg.textContent = "error: " + r.mensaje;
     res.innerHTML = "";
@@ -111,11 +131,12 @@ document.getElementById("f-comparar").addEventListener("submit", async (e) => {
   msg.className = "estado estado--ok";
   msg.textContent = "cálculo realizado";
   res.innerHTML = `
-    <div><span>error absoluto</span><strong>${r.ea.toFixed(6)}</strong></div>
+    <div><span>error absoluto</span><strong>${r.ea.toPrecision(10)}</strong></div>
     <div><span>error relativo</span><strong>${r.er == null ? "No definido" : r.er.toPrecision(8)}</strong></div>
     <div><span>error porcentual</span><strong>${r.ep == null ? "No definido" : r.ep.toPrecision(5)+"%"}</strong></div>
     <div><span>cifras significativas</span><strong>${r.cifras}</strong></div>
   `;
+  informe("comparar",r);
 });
 
 document.getElementById("f-funcion").addEventListener("submit", async (e) => {
@@ -129,6 +150,7 @@ document.getElementById("f-funcion").addEventListener("submit", async (e) => {
   const res = document.getElementById("res-funcion");
   const nota = document.getElementById("nota-funcion");
   if (!r.ok) {
+    informe("funcion",r);
     msg.className = "estado estado--error";
     msg.textContent = "error: " + r.mensaje;
     res.innerHTML = "";
@@ -138,15 +160,16 @@ document.getElementById("f-funcion").addEventListener("submit", async (e) => {
   msg.className = "estado estado--ok";
   msg.textContent = "cálculo realizado";
   res.innerHTML = `
-    <div><span>f(p)</span><strong>${r.f_real.toFixed(6)}</strong></div>
-    <div><span>f(p*)</span><strong>${r.f_aprox.toFixed(6)}</strong></div>
-    <div><span>error absoluto</span><strong>${r.ea.toFixed(8)}</strong></div>
+    <div><span>f(p)</span><strong>${r.f_real.toPrecision(10)}</strong></div>
+    <div><span>f(p*)</span><strong>${r.f_aprox.toPrecision(10)}</strong></div>
+    <div><span>error absoluto</span><strong>${r.ea.toPrecision(10)}</strong></div>
     <div><span>error relativo</span><strong>${r.er == null ? "No definido" : r.er.toPrecision(8)}</strong></div>
     <div><span>error porcentual</span><strong>${r.ep == null ? "No definido" : r.ep.toPrecision(5)+"%"}</strong></div>
     <div><span>cifras significativas</span><strong>${r.cifras}</strong></div>
-    <div><span>EA estimado con f'(p)</span><strong>${r.ea_estimado.toFixed(8)}</strong></div>
+    <div><span>EA estimado con f'(p)</span><strong>${r.ea_estimado.toPrecision(10)}</strong></div>
   `;
-  nota.textContent = `f'(x) = ${r.derivada_txt}   →   f'(p) = ${r.pendiente.toFixed(6)}`;
+  nota.textContent = `f'(x) = ${r.derivada_txt}   →   f'(p) = ${r.pendiente.toPrecision(10)}`;
+  informe("funcion",r);
 });
 </script>
 {% endblock %}
