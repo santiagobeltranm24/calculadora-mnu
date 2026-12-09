@@ -1,5 +1,7 @@
 """Cuadratura de Newton-Cotes cerrada: trapecio y Simpson 1/3."""
 import math
+import sympy as sp
+from sympy.calculus.util import continuous_domain
 from .nucleo import VAR, parsear, numerica, evaluar
 from .desarrollo import evaluar_texto
 
@@ -60,6 +62,7 @@ def _resolver(cuerpo, simpson, tres_octavos=False):
         {"titulo":"Suma ponderada", "detalle": " + ".join(fmt(t) for t in terminos) + " = " + fmt(suma)},
         {"titulo":"Integral aproximada", "detalle":f"I ≈ ({factor}) × ({fmt(suma)}) = {fmt(integral)}"},
     ]
+    errores = _errores(expr, a, b, h, n, integral, simpson, tres_octavos, pasos)
     curvas = []
     if tres_octavos:
         for i in range(0,n,3):
@@ -85,9 +88,65 @@ def _resolver(cuerpo, simpson, tres_octavos=False):
     else:
         curvas = list(zip(xs,ys))
     return {
-        "resultados":[["Método", nombre + (" simple" if n == (3 if tres_octavos else (2 if simpson else 1)) else " compuesto")],["Integral aproximada",fmt(integral)],["Paso h",fmt(h)],["Subintervalos",str(n)]],
+        "resultados":[["Método", nombre + (" simple" if n == (3 if tres_octavos else (2 if simpson else 1)) else " compuesto")],["Integral aproximada",fmt(integral)],["Paso h",fmt(h)],["Subintervalos",str(n)]] + errores,
         "tablas":[{"titulo":"Nodos y pesos de cuadratura","columnas":["i","xᵢ","f(xᵢ)","Peso","Peso × f(xᵢ)"],"filas":filas}],
         "pasos":pasos,"aviso":None,
         "info":"Error global de truncamiento " + ("O(h⁴) si f tiene cuarta derivada continua." if simpson or tres_octavos else "O(h²) si f tiene segunda derivada continua.") + " La integral es orientada: invertir los límites cambia su signo.",
         "nodos":list(zip(xs,ys)), "curva_cuadratura":curvas,
     }
+
+
+def _errores(expr, a, b, h, n, q, simpson, tres, pasos):
+    A, B = map(lambda t: sp.Rational(str(t)), (a, b))
+    intervalo = sp.Interval(min(A,B), max(A,B))
+    if A != B and continuous_domain(expr, VAR, intervalo) != intervalo:
+        raise ValueError("Hay discontinuidades o puntos fuera del dominio. Se requiere una integral propia.")
+    integral = sp.Integral(expr, (VAR, A, B))
+    try:
+        F = sp.integrate(expr, VAR, risch=False) if expr.count_ops() <= 18 else None
+        valor = F.subs(VAR,B)-F.subs(VAR,A) if F is not None and not F.has(sp.Integral) else integral
+        if valor.has(sp.Float) or valor.is_finite is not True or valor.is_real is not True:
+            valor = integral
+    except (ValueError, NotImplementedError, ArithmeticError):
+        valor = integral
+    if valor.has(sp.Integral):
+        valor = integral
+    exacto = not valor.has(sp.Integral)
+    ref = valor.evalf(45, strict=True) if valor != 0 else sp.S.Zero
+    if ref.is_finite is not True or ref.is_real is not True:
+        raise ValueError("No se pudo verificar la convergencia de la referencia")
+    tipo = "Integral exacta" if exacto else "Referencia numérica aproximada"
+    detalle = f"F(x) = {F}\nF({B}) − F({A}) = {valor}" if exacto else "Cuadratura numérica con 45 dígitos de precisión solicitados"
+    pasos.append({"titulo":tipo, "detalle":detalle+f"\nI ≈ {ref}",
+                  "latex":sp.latex(integral)+("="+sp.latex(valor) if exacto else r"\approx "+sp.latex(ref))})
+    ea = abs(sp.Float(q,45)-ref)
+    er = ea/abs(ref) if ref != 0 else None
+    fmt = lambda t: "No definido" if t is None else str(sp.N(t,12))
+    ep = 100*er if er is not None else None
+    resultados = [[tipo,str(valor) if exacto else str(ref)],["Error absoluto",fmt(ea)],
+                  ["Error relativo",fmt(er)],["Error porcentual (%)",fmt(ep)]]
+    pasos.append({"titulo":"Errores respecto a la referencia",
+                  "detalle":f"Ea = |{q!r} − ({fmt(ref)})| ≈ {fmt(ea)}\n"+
+                  (f"Er = {fmt(ea)} / |{fmt(ref)}| ≈ {fmt(er)}\nEp = 100 × {fmt(er)} ≈ {fmt(ep)} %"
+                   if er is not None else "Con referencia cero no se definen Er ni Ep.")+
+                  "\nEl error observado incluye el redondeo de la aritmética de máquina."})
+    k, d = (4,80) if tres else (4,180) if simpson else (2,12)
+    derivada = sp.diff(expr,VAR,k)
+    texto = f"f^({k})(x) = {derivada}\n"
+    if derivada.is_polynomial(VAR) and derivada.as_poly(VAR).degree() <= 4 and not expr.has(sp.Abs):
+        m = sp.maximum(abs(derivada),VAR,intervalo) if A != B else abs(derivada.subs(VAR,A))
+        cota = abs(B-A)*abs((B-A)/n)**k*m/d
+        texto += f"M = máx |f^({k})| = {m}\n|E| ≤ |{b} − ({a})| × |{h}|^{k} × {m} / {d} ≈ {fmt(cota)}"
+        resultados.append(["Cota de truncamiento",fmt(cota)])
+    elif not derivada.has(sp.DiracDelta,sp.sign) and continuous_domain(derivada,VAR,intervalo)==intervalo:
+        fn = numerica(derivada)
+        muestras = [abs(evaluar(fn,a+(b-a)*i/32)) for i in range(33)]
+        m = max(muestras)
+        estimado = abs(b-a)*abs(h)**k*m/d
+        texto += f"Máximo en 33 muestras ≈ {m:.10g}. No constituye una cota.\n|{b} − ({a})| × |{h}|^{k} × {m:.10g} / {d} ≈ {estimado:.10g}"
+        resultados.append(["Estimación de truncamiento",f"{estimado:.10g}"])
+    else:
+        texto += "No se verificó la regularidad requerida para estimar el truncamiento."
+    pasos.append({"titulo":"Truncamiento de la regla compuesta","detalle":texto,
+                  "latex":rf"|E|\leq\frac{{|b-a|\,|h|^{{{k}}}}}{{{d}}}M_{k}\quad(M_{k}=\max |f^{{({k})}}|)"})
+    return resultados
