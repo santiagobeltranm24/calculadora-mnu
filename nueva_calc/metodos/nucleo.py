@@ -1,10 +1,12 @@
 import math
 import re
+import ast
+import operator
 
 import numpy as np
 import sympy as sp
 
-VAR = sp.Symbol("x")
+VAR = sp.Symbol("x", real=True)
 
 CONTEXTO = {
     "x": VAR,
@@ -30,8 +32,49 @@ CONTEXTO = {
 ALFABETO = "0123456789ABCDEF"
 
 
-def parsear(expresion):
-    return sp.sympify(expresion, locals=CONTEXTO)
+def parsear(expresion, contexto=CONTEXTO):
+    """Construye expresiones sin ejecutar código ni resolver atributos."""
+    if not isinstance(expresion, str) or len(expresion) > 300:
+        raise ValueError("Escribe una función de hasta 300 caracteres")
+    try:
+        raiz = ast.parse(expresion.strip().replace("^", "**"), mode="eval")
+    except SyntaxError:
+        raise ValueError("Revisa los paréntesis y operadores de la función")
+    if len(list(ast.walk(raiz))) > 120:
+        raise ValueError("Expresión demasiado compleja")
+    ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+           ast.Div: operator.truediv, ast.Pow: operator.pow}
+
+    def construir(n, profundidad=0):
+        if profundidad > 16:
+            raise ValueError("Demasiados niveles de operaciones")
+        hijo = lambda nodo: construir(nodo, profundidad+1)
+        if isinstance(n, ast.Constant) and type(n.value) in (int, float) and abs(n.value) <= 1e100:
+            return sp.Rational(str(n.value))
+        if isinstance(n, ast.Name) and isinstance(contexto.get(n.id), sp.Expr):
+            return contexto[n.id]
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
+            v = hijo(n.operand)
+            return -v if isinstance(n.op, ast.USub) else v
+        if isinstance(n, ast.BinOp) and type(n.op) in ops:
+            a, b = hijo(n.left), hijo(n.right)
+            if isinstance(n.op, ast.Pow) and (b.has(sp.Pow) or any(abs(v)>100 for v in b.atoms(sp.Number))):
+                raise ValueError("Exponente demasiado complejo")
+            if isinstance(n.op, ast.Div) and b == 0:
+                raise ValueError("División entre cero")
+            if isinstance(n.op, ast.Pow) and any(isinstance(t, ast.Pow) for t in ast.walk(n.left)) and not a.free_symbols:
+                raise ValueError("Potencia numérica anidada no admitida")
+            return ops[type(n.op)](a,b)
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and len(n.args)==1 and not n.keywords:
+            fn = contexto.get(n.func.id)
+            if callable(fn):
+                return fn(hijo(n.args[0]))
+        raise ValueError("Variable, función u operación no admitida")
+
+    expr = construir(raiz.body)
+    if expr.has(sp.nan, sp.zoo, sp.oo, -sp.oo, sp.I):
+        raise ValueError("La expresión debe ser real y finita")
+    return expr
 
 
 def numerica(expr):
@@ -129,9 +172,12 @@ def leer_filas(cuerpo, columnas, minimo):
         if any(c == "" for c in celdas) or len(celdas) != columnas:
             raise ValueError("Hay filas incompletas en la tabla de datos")
         try:
-            filas.append([float(c) for c in celdas])
+            valores = [float(c) for c in celdas]
+            if not all(map(math.isfinite, valores)) or len(filas)>=500:
+                raise ValueError
+            filas.append(valores)
         except ValueError:
-            raise ValueError("La tabla solo admite valores numéricos")
+            raise ValueError("Máximo 500 filas con valores numéricos finitos")
     if len(filas) < minimo:
         raise ValueError(f"Se necesitan al menos {minimo} filas con datos")
     return filas

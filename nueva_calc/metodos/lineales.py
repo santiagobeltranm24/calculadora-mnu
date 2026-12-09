@@ -7,7 +7,10 @@ def _preparar(A, b):
     n = len(A)
     if n < 2 or len(b) != n or any(len(fila) != n for fila in A):
         raise ValueError("La matriz debe ser cuadrada y b debe tener su misma dimensión")
-    return [[float(v) for v in A[i]] + [float(b[i])] for i in range(n)]
+    matriz = [[float(v) for v in A[i]] + [float(b[i])] for i in range(n)]
+    if not all(math.isfinite(v) for fila in matriz for v in fila):
+        raise ValueError("La matriz y el vector deben ser finitos")
+    return matriz
 
 
 def _copia(aum):

@@ -112,8 +112,8 @@ document.getElementById("f-comparar").addEventListener("submit", async (e) => {
   msg.textContent = "cálculo realizado";
   res.innerHTML = `
     <div><span>error absoluto</span><strong>${r.ea.toFixed(6)}</strong></div>
-    <div><span>error relativo</span><strong>${r.er.toFixed(8)}</strong></div>
-    <div><span>error porcentual</span><strong>${r.ep.toFixed(4)}%</strong></div>
+    <div><span>error relativo</span><strong>${r.er == null ? "No definido" : r.er.toPrecision(8)}</strong></div>
+    <div><span>error porcentual</span><strong>${r.ep == null ? "No definido" : r.ep.toPrecision(5)+"%"}</strong></div>
     <div><span>cifras significativas</span><strong>${r.cifras}</strong></div>
   `;
 });
@@ -141,8 +141,8 @@ document.getElementById("f-funcion").addEventListener("submit", async (e) => {
     <div><span>f(p)</span><strong>${r.f_real.toFixed(6)}</strong></div>
     <div><span>f(p*)</span><strong>${r.f_aprox.toFixed(6)}</strong></div>
     <div><span>error absoluto</span><strong>${r.ea.toFixed(8)}</strong></div>
-    <div><span>error relativo</span><strong>${r.er.toFixed(8)}</strong></div>
-    <div><span>error porcentual</span><strong>${r.ep.toFixed(4)}%</strong></div>
+    <div><span>error relativo</span><strong>${r.er == null ? "No definido" : r.er.toPrecision(8)}</strong></div>
+    <div><span>error porcentual</span><strong>${r.ep == null ? "No definido" : r.ep.toPrecision(5)+"%"}</strong></div>
     <div><span>cifras significativas</span><strong>${r.cifras}</strong></div>
     <div><span>EA estimado con f'(p)</span><strong>${r.ea_estimado.toFixed(8)}</strong></div>
   `;

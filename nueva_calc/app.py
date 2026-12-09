@@ -448,9 +448,52 @@ def inyectar_navegacion():
     return {"temas": TEMAS}
 
 
+import json
+import math
+import signal
+import threading
+from contextlib import contextmanager
+
+
+@contextmanager
+def plazo_calculo():
+    # Gunicorn con trabajadores síncronos en Linux.
+    if not hasattr(signal, "setitimer") or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    def cancelar(*_):
+        raise TimeoutError("Tiempo agotado. Simplifica la función o reduce los datos.")
+    anterior = signal.signal(signal.SIGALRM, cancelar)
+    signal.setitimer(signal.ITIMER_REAL, 10)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, anterior)
+
+
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+
 def respuesta_api(funcion):
     try:
-        return jsonify({"ok": True, **funcion()})
+        datos = request.get_json(force=True)
+        if not isinstance(datos, dict):
+            raise ValueError("Se requiere un objeto de datos")
+        json.dumps(datos, allow_nan=False)
+        if datos.get("iter_max") not in (None, ""):
+            k = float(datos["iter_max"])
+            if not k.is_integer() or not 1 <= k <= 500:
+                raise ValueError("Usa entre 1 y 500 iteraciones")
+        if datos.get("tol") not in (None, ""):
+            tol = float(datos["tol"])
+            if not math.isfinite(tol) or tol <= 0:
+                raise ValueError("La tolerancia debe ser positiva y finita")
+        if len(datos.get("A", [])) > 20:
+            raise ValueError("Máximo 20 ecuaciones")
+        with plazo_calculo():
+            resultado = funcion()
+        json.dumps(resultado, allow_nan=False)
+        return jsonify({"ok": True, **resultado})
     except Exception as err:
         return jsonify({"ok": False, "mensaje": str(err)}), 400
 
@@ -607,4 +650,4 @@ def api_error_funcion():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()

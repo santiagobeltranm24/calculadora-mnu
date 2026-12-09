@@ -1,4 +1,5 @@
 from .nucleo import parsear, numerica, entero_a_base, VAR
+import math
 import sympy as sp
 
 
@@ -7,15 +8,12 @@ def convertir_base(numero, base):
 
 
 def comparar_valores(real, aprox):
-    if real == 0:
-        raise ValueError("El valor real no puede ser cero")
     ea = abs(real - aprox)
-    er = ea / abs(real)
-    ep = er * 100
-    cifras = 0
-    limite = er
-    while limite < 5 * (10 ** (-(cifras + 1))):
-        cifras += 1
+    er = ea / abs(real) if real else None
+    ep = er * 100 if er is not None else None
+    cifras = "Exacto" if ea == 0 else "No definidas"
+    if er:
+        cifras = max(0, math.floor(math.log10(5) - math.log10(er) - 1))
     return {
         "ea": ea,
         "er": er,

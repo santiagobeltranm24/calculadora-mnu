@@ -1,5 +1,6 @@
 """Newton multivariable para sistemas no lineales de dos ecuaciones."""
 import math
+from .nucleo import parsear
 import numpy as np
 import sympy as sp
 
@@ -12,7 +13,7 @@ def resolver(cuerpo):
         textos=[str(cuerpo["f1"]).strip(),str(cuerpo["f2"]).strip()]
         if any(not v or len(v)>300 for v in textos):
             raise ValueError("Introduce dos ecuaciones de hasta 300 caracteres")
-        expresiones=[sp.sympify(t,locals=ALLOWED) for t in textos]
+        expresiones=[parsear(t, ALLOWED) for t in textos]
         if any(expr.free_symbols - {x,y} for expr in expresiones):
             raise ValueError("Las ecuaciones solo pueden usar las variables x, y")
         if any(expr.has(sp.Integral,sp.Derivative,sp.Sum,sp.Limit) for expr in expresiones):
