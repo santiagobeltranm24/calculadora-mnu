@@ -142,6 +142,8 @@ def entero_a_base(numero, base):
 def f6(valor):
     if valor is None:
         return None
+    if not math.isfinite(valor):
+        raise ValueError("Resultado fuera del rango finito")
     if valor == 0:
         return "0.000000"
     if abs(valor) < 1e-6:

@@ -168,7 +168,7 @@ def lagrange(cuerpo):
         "resultados": [
             ["x a interpolar", f6(x)],
             ["P(x) interpolado", f6(suma)],
-            ["grado del polinomio", str(n - 1)],
+            ["grado máximo del polinomio", str(n - 1)],
         ],
         "tablas": [{
             "titulo": "Polinomios base y términos",
@@ -179,7 +179,7 @@ def lagrange(cuerpo):
             {"titulo": "Fórmula general de Lagrange", "detalle": "P(x) = Σ y_i·L_i(x);  L_i(x) = Π_(j≠i) (x−x_j)/(x_i−x_j)."},
             *detalles,
             {"titulo": "Suma de términos evaluados",
-             "detalle": "P(x) = " + " + ".join(f6(ys[i]*float(filas[i][3])) for i in range(n)) + f" = {f6(suma)}"},
+             "detalle": "P(x) = " + " + ".join(filas[i][4] for i in range(n)) + f" = {f6(suma)}"},
             {"titulo": "Polinomio resultante", "detalle": f"P(x) = {polinomio_texto(coeficientes)}"},
         ],
         "aviso": _fuera_de_rango(xs, x),
@@ -227,7 +227,7 @@ def diferencias_divididas(cuerpo):
         "resultados": [
             ["x a interpolar", f6(x)],
             ["P(x) interpolado", f6(suma)],
-            ["grado del polinomio", str(n - 1)],
+            ["grado máximo del polinomio", str(n - 1)],
         ],
         "tablas": [
             {"titulo": "Tabla de diferencias divididas", "columnas": cabecera, "filas": filas_dif},

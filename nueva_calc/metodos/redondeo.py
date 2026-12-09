@@ -48,8 +48,8 @@ def error_en_funcion(f_texto, real, aprox):
 
     pendiente = float(df(real))
     ea_lineal = abs(pendiente) * abs(real - aprox)
-    base["pasos"].insert(0,{"titulo":"Evaluaciones","detalle":f"f(x) = {expr}\\nf({real}) = {f_real}, f({aprox}) = {f_aprox}"})
-    base["pasos"].append({"titulo":"Propagación lineal","detalle":f"f′(x) = {derivada}\\n|{pendiente}| × |{real} − ({aprox})| ≈ {ea_lineal:.12g}"})
+    base["pasos"].insert(0,{"titulo":"Evaluaciones","detalle":f"f(x) = {expr}\nf({real}) = {f_real}, f({aprox}) = {f_aprox}"})
+    base["pasos"].append({"titulo":"Propagación lineal","detalle":f"f′(x) = {derivada}\n|{pendiente}| × |{real} − ({aprox})| ≈ {ea_lineal:.12g}"})
 
     return {
         "f_real": f_real,

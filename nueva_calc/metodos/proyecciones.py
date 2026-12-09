@@ -220,15 +220,17 @@ def cuadratica(cuerpo):
         )},
         {"titulo": "Solución por mínimos cuadrados estables", "detalle": f"Se centra y escala x antes de resolver: a = {f6(a)}, b = {f6(b)}, c = {f6(c)}"},
     ]
+    pasos.insert(0, {"titulo":"Potencias y productos de las observaciones",
+        "detalle":"\n".join(f"x = {x}, y = {y}: x² = {x*x:.10g}, x³ = {x*x:.10g} × {x} = {x**3:.10g}, x⁴ = {x**3:.10g} × {x} = {x**4:.10g}, xy = {x*y:.10g}, x²y = {x*x:.10g} × {y} = {x*x*y:.10g}" for x,y in filas)})
     normales = matriz_ajuste.T @ matriz_ajuste
     rhs = matriz_ajuste.T @ np.asarray(ys)
-    pasos.insert(1, {"titulo":"Cambio de variable", "detalle":f"z = (x − {centro}) / {escala}. Se resuelve [1,z,z²] por mínimos cuadrados. Eliminación equivalente en las ecuaciones normales:"})
+    pasos.insert(2, {"titulo":"Cambio de variable", "detalle":f"z = (x − {centro}) / {escala}. Se resuelve [1,z,z²] por mínimos cuadrados. Eliminación equivalente en las ecuaciones normales:"})
     try:
         solucion = lineales.gauss_pivoteo(normales.tolist(),rhs.tolist())
-        pasos[2:2] = solucion["pasos"]
+        pasos[3:3] = solucion["pasos"]
     except ValueError:
         pasos.append({"titulo":"Condicionamiento","detalle":"Las ecuaciones normales son inestables. Se conserva la solución de mínimos cuadrados."})
-    pasos.append({"titulo":"Regreso a x","detalle":f"c = {C:.10g}/{escala}² = {c:.10g}\\nb = {B:.10g}/{escala} − 2 × {c:.10g} × {centro} ≈ {b:.10g}\\na = {A:.10g} − ({B:.10g}/{escala}) × {centro} + {c:.10g} × {centro}² ≈ {a:.10g}"})
+    pasos.append({"titulo":"Regreso a x","detalle":f"c = {C:.10g}/{escala}² = {c:.10g}\nb = {B:.10g}/{escala} − 2 × {c:.10g} × {centro} ≈ {b:.10g}\na = {A:.10g} − ({B:.10g}/{escala}) × {centro} + {c:.10g} × {centro}² ≈ {a:.10g}"})
     _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} + ({b:.10g}) × ({t}) + ({c:.10g}) × ({t})²", xp, proyeccion)
     return _armar(
         f"y = {a:.6g} + {b:.6g}·x + {c:.6g}·x²",
@@ -261,7 +263,7 @@ def _pronosticar_serie(ys, metodo, parametro):
             pronosticos[t] = alfa * ys[t-1] + (1-alfa) * pronosticos[t-1]
         siguiente = alfa * ys[n-1] + (1-alfa) * pronosticos[n-1]
         descripcion = f"Suavizamiento exponencial (α = {alfa:g})"
-        formula = "F(1) = Y_1 (inicio);  F(t+1) = α·Y_t + (1 − α)·F(t)"
+        formula = "F(2) = Y_1 (inicio);  F(t+1) = α·Y_t + (1 − α)·F(t)"
     else:
         raise ValueError("Método de serie de tiempo no reconocido")
     return pronosticos, siguiente, descripcion, formula
@@ -410,7 +412,7 @@ def _desarrollar(pasos, xs, ys, estimados, modelo, xp, proyeccion, logx=False, l
     if logy:
         A,B,(_,su,sv,suv,suu) = _recta(us,vs)
         r = _pearson(us,vs)
-        pasos.append({"titulo":"Ecuaciones normales de la recta transformada",
+        pasos.insert(1, {"titulo":"Ecuaciones normales de la recta transformada",
             "latex":r"B=\frac{n\sum uv-\sum u\sum v}{n\sum u^2-(\sum u)^2},\quad A=\bar v-B\bar u",
             "detalle":f"{n} A + {su:.10g} B = {sv:.10g}\n{su:.10g} A + {suu:.10g} B = {suv:.10g}\n"
             f"B = ({n} × {suv:.10g} − {su:.10g} × {sv:.10g}) / ({n} × {suu:.10g} − ({su:.10g})²) ≈ {B:.10g}\n"
