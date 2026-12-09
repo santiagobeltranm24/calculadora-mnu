@@ -9,7 +9,10 @@ def _opcional(cuerpo, clave):
     if valor is None or str(valor).strip() == "":
         return None
     try:
-        return float(valor)
+        x = float(valor)
+        if not math.isfinite(x):
+            raise ValueError
+        return x
     except ValueError:
         raise ValueError("El valor a proyectar debe ser numérico")
 
@@ -35,13 +38,13 @@ def _determinacion(reales, ajustados):
     media = sum(reales) / len(reales)
     sst = sum((y - media) ** 2 for y in reales)
     sse = sum((y - yh) ** 2 for y, yh in zip(reales, ajustados))
-    return 1 - sse / sst if sst > 0 else 1.0, sse
+    return 1 - sse / sst if sst > 0 else None, sse
 
 
 def _armar(titulo_ecuacion, parametros, filas_tabla, columnas_tabla, r2, sse, proyeccion, pasos, info, aviso=None):
     resultados = [["ecuación", titulo_ecuacion]]
     resultados += parametros
-    resultados.append(["coeficiente de determinación R²", f6(r2)])
+    resultados.append(["coeficiente de determinación R²", (f6(r2) if r2 is not None else "indefinido")])
     resultados.append(["suma de errores al cuadrado", f6(sse)])
     if proyeccion is not None:
         resultados.append([proyeccion[0], f6(proyeccion[1])])
@@ -82,8 +85,9 @@ def lineal(cuerpo):
         {"titulo": "Pendiente (sustitución numérica)", "detalle": f"b = (nΣxy − ΣxΣy) / (nΣx² − (Σx)²) = ({n}·{f6(sxy)} − {f6(sx)}·{f6(sy)}) / ({n}·{f6(sxx)} − ({f6(sx)})²) = {f6(b)}. Se calcula internamente con X centrada para mejorar precisión."},
         {"titulo": "Intercepto (sustitución numérica)", "detalle": f"a = ȳ − b·x̄ = ({f6(sy)}/{n}) − ({f6(b)})·({f6(sx)}/{n}) = {f6(a)}"},
         {"titulo": "Paso 4. Correlación de Pearson", "detalle": f"r = Σ[(x−x̄)(y−ȳ)] / √{{Σ(x−x̄)²·Σ(y−ȳ)²}} = {f6(r) if r is not None else 'no definida (Y constante)'}"},
-        {"titulo": "Paso 5. Evaluación del ajuste", "detalle": f"Se calcula ŷ_i = a + b·x_i, cada residuo e_i = y_i − ŷ_i y la suma de errores al cuadrado SSE = {f6(sse)}. R² = {f6(r2)}."},
+        {"titulo": "Paso 5. Evaluación del ajuste", "detalle": f"Se calcula ŷ_i = a + b·x_i, cada residuo e_i = y_i − ŷ_i y la suma de errores al cuadrado SSE = {f6(sse)}. R² = {(f6(r2) if r2 is not None else "indefinido")}."},
     ]
+    _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} + ({b:.10g}) × ({t})", xp, proyeccion)
     return _armar(
         f"y = {a:.6g} + {b:.6g}·x",
         [["a (intercepto)", f6(a)], ["b (pendiente)", f6(b)], ["coeficiente de correlación r", f6(r) if r is not None else "no definido"]],
@@ -119,6 +123,7 @@ def exponencial(cuerpo):
         {"titulo": "Regresión de ln y contra x", "detalle": f"ln a = {f6(A)},  b = {f6(B)}"},
         {"titulo": "Parámetros originales", "detalle": f"a = e^(ln a) = {f6(a)},  b = {f6(b)}"},
     ]
+    _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} × exp({b:.10g} × ({t}))", xp, proyeccion, logy=True)
     return _armar(
         f"y = {a:.6g}·e^({b:.6g}·x)",
         [["a", f6(a)], ["b", f6(b)]],
@@ -157,6 +162,7 @@ def potencial(cuerpo):
         {"titulo": "Regresión de ln y contra ln x", "detalle": f"ln a = {f6(A)},  b = {f6(B)}"},
         {"titulo": "Parámetros originales", "detalle": f"a = e^(ln a) = {f6(a)},  b = {f6(b)}"},
     ]
+    _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} × ({t})^({b:.10g})", xp, proyeccion, logx=True, logy=True)
     return _armar(
         f"y = {a:.6g}·x^{b:.6g}",
         [["a", f6(a)], ["b", f6(b)]],
@@ -214,6 +220,16 @@ def cuadratica(cuerpo):
         )},
         {"titulo": "Solución por mínimos cuadrados estables", "detalle": f"Se centra y escala x antes de resolver: a = {f6(a)}, b = {f6(b)}, c = {f6(c)}"},
     ]
+    normales = matriz_ajuste.T @ matriz_ajuste
+    rhs = matriz_ajuste.T @ np.asarray(ys)
+    pasos.insert(1, {"titulo":"Cambio de variable", "detalle":f"z = (x − {centro}) / {escala}. Se resuelve [1,z,z²] por mínimos cuadrados. Eliminación equivalente en las ecuaciones normales:"})
+    try:
+        solucion = lineales.gauss_pivoteo(normales.tolist(),rhs.tolist())
+        pasos[2:2] = solucion["pasos"]
+    except ValueError:
+        pasos.append({"titulo":"Condicionamiento","detalle":"Las ecuaciones normales son inestables. Se conserva la solución de mínimos cuadrados."})
+    pasos.append({"titulo":"Regreso a x","detalle":f"c = {C:.10g}/{escala}² = {c:.10g}\\nb = {B:.10g}/{escala} − 2 × {c:.10g} × {centro} ≈ {b:.10g}\\na = {A:.10g} − ({B:.10g}/{escala}) × {centro} + {c:.10g} × {centro}² ≈ {a:.10g}"})
+    _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} + ({b:.10g}) × ({t}) + ({c:.10g}) × ({t})²", xp, proyeccion)
     return _armar(
         f"y = {a:.6g} + {b:.6g}·x + {c:.6g}·x²",
         [["a", f6(a)], ["b", f6(b)], ["c", f6(c)]],
@@ -361,6 +377,15 @@ def series_tiempo(cuerpo):
              {"titulo":"Paso 3. Errores","detalle":"Error = Real − Pronóstico. MAD = promedio |Error|; MSE = promedio Error²; MAPE = promedio 100·|Error|/|Real| (sin periodos con Real=0)."},
              {"titulo":"Paso 4. Correlación","detalle":"r de Pearson relaciona valores reales y pronosticados; no equivale a un error de predicción."},
              {"titulo":"Paso 5. Siguiente periodo","detalle":f"Con los últimos datos disponibles: F_{n+1} = {f6(siguiente)}"}]
+    ultimo = ("("+" + ".join(map(f6,ys[-int(parametro):]))+f") / {int(parametro)}"
+              if metodo=="promedio-movil" else f"{parametro} × {ys[-1]} + (1 − {parametro}) × {f6(pronos[-1])}")
+    detalle.append([str(n+1),ultimo,f6(siguiente)])
+    pares = [(y,y-p) for y,p in zip(ys,pronos) if p is not None]
+    for nombre_m, terminos in [("MAD",[abs(e) for y,e in pares]),("MSE",[e**2 for y,e in pares]),
+                               ("MAPE",[100*abs(e/y) for y,e in pares if y])]:
+        pasos.append({"titulo":nombre_m,"detalle":
+            f"({' + '.join(map(f6,terminos))}) / {len(terminos)} = {f6(sum(terminos))} / {len(terminos)} ≈ {f6(indicadores[nombre_m])}"
+            if terminos else "Indefinido. Todos los valores reales evaluados son cero."})
     if auto:
         tablas.append({"titulo":f"Comparación en los mismos periodos ({inicio+1}–{n})",
                       "columnas":["k / α","MAD","MSE","MAPE (%)","r","periodos"],
@@ -370,3 +395,33 @@ def series_tiempo(cuerpo):
         pasos.append({"titulo":"Paso 6. Selección automática","detalle":f"Se probaron {len(comparaciones)} parámetros sobre los mismos periodos {inicio+1}–{n}. Se eligió el menor {criterio}; no garantiza el mejor resultado futuro."})
     return {"resultados":resultados,"tablas":tablas,"pasos":pasos,
             "aviso":None,"info":"La última fila contiene el pronóstico del siguiente periodo. La optimización histórica no implica validación independiente."}
+
+
+def _desarrollar(pasos, xs, ys, estimados, modelo, xp, proyeccion, logx=False, logy=False):
+    us = list(map(math.log,xs)) if logx else xs
+    vs = list(map(math.log,ys)) if logy else ys
+    n = len(xs)
+    for i,(x,y,u,v,p) in enumerate(zip(xs,ys,us,vs,estimados),1):
+        datos = (f"u = ln({x}) ≈ {u:.10g}" if logx else f"u = {x}")
+        datos += (f", v = ln({y}) ≈ {v:.10g}" if logy else f", v = {y}")
+        pasos.append({"titulo":f"Fila {i}","detalle":datos+
+            f"\nu·v = {u:.10g} × {v:.10g} ≈ {u*v:.10g}, u² ≈ {u*u:.10g}\n"
+            f"ŷ = {modelo(x)} ≈ {p:.10g}\ne = {y} − ({p:.10g}) ≈ {y-p:.10g}, e² ≈ {(y-p)**2:.10g}"})
+    if logy:
+        A,B,(_,su,sv,suv,suu) = _recta(us,vs)
+        r = _pearson(us,vs)
+        pasos.append({"titulo":"Ecuaciones normales de la recta transformada",
+            "latex":r"B=\frac{n\sum uv-\sum u\sum v}{n\sum u^2-(\sum u)^2},\quad A=\bar v-B\bar u",
+            "detalle":f"{n} A + {su:.10g} B = {sv:.10g}\n{su:.10g} A + {suu:.10g} B = {suv:.10g}\n"
+            f"B = ({n} × {suv:.10g} − {su:.10g} × {sv:.10g}) / ({n} × {suu:.10g} − ({su:.10g})²) ≈ {B:.10g}\n"
+            f"A = ({sv:.10g} − {B:.10g} × {su:.10g}) / {n} ≈ {A:.10g}\na = exp({A:.10g}) ≈ {math.exp(A):.10g}\n"
+            f"r(u,v) ≈ {f6(r) if r is not None else 'indefinido'}"})
+    media = sum(ys)/n
+    sst = sum((y-media)**2 for y in ys)
+    r2,sse = _determinacion(ys,estimados)
+    pasos.append({"titulo":"Errores en la escala original","detalle":
+        f"SSE = Σe² ≈ {sse:.10g}, SST = Σ(y − {media:.10g})² ≈ {sst:.10g}\n"
+        f"RMSE = √({sse:.10g}/{n}) ≈ {math.sqrt(sse/n):.10g}\n"+
+        (f"R² = 1 − {sse:.10g}/{sst:.10g} ≈ {r2:.10g}" if sst else "R² indefinido por respuesta constante.")})
+    if proyeccion:
+        pasos.append({"titulo":"Proyección","detalle":f"ŷ({xp}) = {modelo(xp)} ≈ {proyeccion[1]:.12g}"})
