@@ -119,6 +119,25 @@ def construir(slug, cuerpo, resultado):
             try: series.append(_serie("Proyección",[(xp,fn(xp))],"puntos"))
             except (OverflowError,ValueError): pass
         return [_grafica("Ajuste de regresión y proyección",series)]
+    if slug=="series-de-tiempo" and "comparacion_r" in resultado:
+        comparacion = resultado["comparacion_r"]
+        inicio = comparacion["inicio"]
+        reales = [float(f[0]) for f in cuerpo["puntos"][inicio-1:]]
+        tiempo = [_serie("Valores reales", enumerate(reales, inicio))]
+        dispersion = []
+        limites = list(reales)
+        for curva in comparacion["curvas"]:
+            valores = curva["valores"]
+            limites.extend(valores)
+            tiempo.append(_serie(curva["etiqueta"], enumerate(valores, inicio)))
+            dispersion.append(_serie(curva["etiqueta"], zip(reales, valores), "puntos"))
+        graficas = [_grafica("Pronósticos en los periodos comparados", tiempo, "Periodo", "Valor")]
+        if min(limites) < max(limites):
+            ideal = [(v,v) for v in (min(limites), max(limites))]
+            graficas.append(_grafica("Pronóstico frente al valor real",
+                                     [_serie("Coincidencia exacta", ideal), *dispersion],
+                                     "Valor real", "Pronóstico"))
+        return graficas
     if slug=="series-de-tiempo":
         filas=resultado["tablas"][0]["filas"];reales=[];previstos=[]
         for fila in filas:

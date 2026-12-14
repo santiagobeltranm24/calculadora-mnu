@@ -250,18 +250,22 @@ def _pronosticar_serie(ys, metodo, parametro):
         if k < 2 or k >= n or k != parametro:
             raise ValueError("El periodo k debe ser un entero entre 2 y n-1")
         for t in range(k, n):
-            pronosticos[t] = sum(ys[t-k:t]) / k
-        siguiente = sum(ys[n-k:]) / k
+            pronosticos[t] = math.fsum(ys[t-k:t]) / k
+        siguiente = math.fsum(ys[n-k:]) / k
         descripcion = f"Promedio móvil de {k} periodos"
         formula = f"F(t+1) = (Y_t + … + Y_(t−{k-1})) / {k}"
     elif metodo == "suavizamiento":
         alfa = float(parametro)
         if not math.isfinite(alfa) or not 0 < alfa <= 1:
             raise ValueError("El factor α debe ser mayor que 0 y menor o igual que 1")
+        # La corrección incremental conserva exactamente una serie constante.
+        def actualizar(anterior, real):
+            return real if alfa == 1 else anterior + alfa * (real - anterior)
+
         pronosticos[1] = ys[0]
         for t in range(2, n):
-            pronosticos[t] = alfa * ys[t-1] + (1-alfa) * pronosticos[t-1]
-        siguiente = alfa * ys[n-1] + (1-alfa) * pronosticos[n-1]
+            pronosticos[t] = actualizar(pronosticos[t-1], ys[t-1])
+        siguiente = actualizar(pronosticos[n-1], ys[n-1])
         descripcion = f"Suavizamiento exponencial (α = {alfa:g})"
         formula = "F(2) = Y_1 (inicio);  F(t+1) = α·Y_t + (1 − α)·F(t)"
     else:
@@ -269,16 +273,27 @@ def _pronosticar_serie(ys, metodo, parametro):
     return pronosticos, siguiente, descripcion, formula
 
 
+def _centrar(valores):
+    # Restar una referencia antes de promediar conserva variaciones pequeñas.
+    origen = valores[0]
+    diferencias = [v - origen for v in valores]
+    media = math.fsum(diferencias) / len(valores)
+    return origen + media, [d - media for d in diferencias]
+
+
 def _pearson(reales, pronosticos):
-    """r de Pearson sobre los pares con pronóstico; indefinido si hay varianza cero."""
+    """Correlación con signo. La escala de los datos no define si r existe."""
     if len(reales) < 2:
         return None
-    media_y = sum(reales)/len(reales)
-    media_p = sum(pronosticos)/len(pronosticos)
-    a = sum((y-media_y)*(p-media_p) for y,p in zip(reales,pronosticos))
-    b = sum((y-media_y)**2 for y in reales)
-    c = sum((p-media_p)**2 for p in pronosticos)
-    return max(-1.0,min(1.0,a/math.sqrt(b*c))) if b>1e-20 and c>1e-20 else None
+    _, dy = _centrar(reales)
+    _, df = _centrar(pronosticos)
+    ny, nf = math.hypot(*dy), math.hypot(*df)
+    if not ny or not nf:
+        return None
+    r = math.fsum((a / ny) * (b / nf) for a, b in zip(dy, df))
+    if not math.isfinite(r):
+        raise ValueError("Datos fuera del rango numérico para calcular r")
+    return max(-1.0, min(1.0, r))
 
 
 def _metricas(ys, pronosticos, desde=0):
@@ -295,6 +310,14 @@ def _metricas(ys, pronosticos, desde=0):
             "periodos":len(pares)}
 
 
+def _candidatos(metodo, inicio):
+    if metodo == "promedio-movil":
+        return range(2, inicio + 1)
+    if metodo == "suavizamiento":
+        return [i / 20 for i in range(1, 21)]
+    raise ValueError("Método de serie de tiempo no reconocido")
+
+
 def _optimizar_serie(ys, metodo, metrica):
     """Comparación justa con misma ventana temporal para todos los candidatos.
 
@@ -309,12 +332,7 @@ def _optimizar_serie(ys, metodo, metrica):
     # Últimos ~40% de los periodos, al menos 2; misma ventana para cada candidato.
     longitud = max(2, math.ceil(n*.4))
     inicio = n-longitud
-    if metodo == "promedio-movil":
-        candidatos = list(range(2,inicio+1))
-    elif metodo == "suavizamiento":
-        candidatos = [i/20 for i in range(1,21)]
-    else:
-        raise ValueError("Método de serie de tiempo no reconocido")
+    candidatos = _candidatos(metodo, inicio)
     if not candidatos:
         raise ValueError("No hay suficientes periodos para comparar parámetros")
     comparaciones=[]
@@ -329,12 +347,166 @@ def _optimizar_serie(ys, metodo, metrica):
     return mejor, comparaciones, inicio
 
 
+_METODOS_SERIE = {
+    "promedio-movil": ("Promedio móvil", "k"),
+    "suavizamiento": ("Suavizamiento exponencial", "α"),
+}
+
+
+def _numero_serie(v):
+    if v is None:
+        return "Indefinido"
+    if not math.isfinite(v):
+        raise ValueError("El cálculo supera la precisión disponible. Revisa la escala de los datos.")
+    return format(v, ".10g")
+
+
+def _desarrollo_r(ys, inicio, opcion):
+    """Desglose de la correlación del candidato mostrado en la cabecera."""
+    reales = ys[inicio:]
+    previstos, _, nombre, formula = _pronosticar_serie(ys, opcion["metodo"], opcion["parametro"])
+    pronos = previstos[inicio:]
+    my, dy = _centrar(reales)
+    mf, df = _centrar(pronos)
+    fmt = _numero_serie
+    filas = []
+    for t, (y, f, a, b) in enumerate(zip(reales, pronos, dy, df), inicio + 1):
+        filas.append([str(t), *map(fmt, (y, f, a, b, a*b, a*a, b*b))])
+    cruzada = math.fsum(a*b for a, b in zip(dy, df))
+    sy = math.fsum(a*a for a in dy)
+    sf = math.fsum(b*b for b in df)
+    filas.append(["Σ", fmt(math.fsum(reales)), fmt(math.fsum(pronos)), "0", "0",
+                  fmt(cruzada), fmt(sy), fmt(sf)])
+    tabla = {"titulo":f"Cálculo de r · {nombre}",
+             "columnas":["t","Real Y","Pronóstico F","dY","dF","dY × dF","dY²","dF²"],"filas":filas}
+    m = len(reales)
+    r = fmt(opcion["r"])
+    denominador = math.sqrt(sy) * math.sqrt(sf)
+    if denominador:
+        sustitucion = (f"r = {fmt(cruzada)} / √({fmt(sy)} × {fmt(sf)})\n"
+                       f"r ≈ {fmt(cruzada)} / {fmt(denominador)} ≈ {r}")
+    else:
+        sustitucion = f"Los productos son demasiado pequeños. Al normalizar cada vector antes de multiplicar, r ≈ {r}."
+    p = opcion["parametro"]
+    operaciones = []
+    for i in range(inicio, len(ys) + 1):
+        if opcion["metodo"] == "promedio-movil":
+            base = ys[i-p:i]
+            suma = (" + ".join(map(fmt, base)) if p <= 12
+                    else f"suma de Y desde t = {i-p+1} hasta t = {i}")
+            calculo = f"({suma}) / {p} = {fmt(math.fsum(base))} / {p}"
+        else:
+            calculo = f"{p:g} × {fmt(ys[i-1])} + (1 − {p:g}) × {fmt(previstos[i-1])}"
+        valor = previstos[i] if i < len(ys) else opcion["siguiente"]
+        operaciones.append(f"F({i+1}) = {calculo} ≈ {fmt(valor)}")
+    pasos = [
+        {"titulo":f"Pronósticos de {nombre}", "detalle":formula +
+         "\nCada F usa solo los valores anteriores a t. El último cálculo es la proyección.\n" + "\n".join(operaciones)},
+        {"titulo":"Medias de los periodos comparados", "detalle":
+         f"Media de Y = {fmt(math.fsum(reales))} / {m} ≈ {fmt(my)}\n"
+         f"Media de F = {fmt(math.fsum(pronos))} / {m} ≈ {fmt(mf)}\n"
+         f"dY = Y − ({fmt(my)}), dF = F − ({fmt(mf)})"},
+        {"titulo":"Productos y cuadrados de las desviaciones",
+         "latex":r"r=\frac{\sum_t (Y_t-\bar Y)(F_t-\bar F)}{\sqrt{\sum_t(Y_t-\bar Y)^2}\sqrt{\sum_t(F_t-\bar F)^2}}",
+         "detalle":"r = Σ(dY × dF) / √(ΣdY² × ΣdF²)\n" + sustitucion},
+    ]
+    return tabla, pasos
+
+
+def _comparar_correlaciones(ys):
+    """Diagnóstico descriptivo que no cambia el criterio de selección por error."""
+    n = len(ys)
+    if n < 5:
+        raise ValueError("Para comparar r se necesitan al menos 5 periodos, dos de inicio y tres de evaluación.")
+    m = max(3, math.ceil(n * 0.4))
+    inicio = n - m
+    opciones = []
+    for metodo, (nombre, simbolo) in _METODOS_SERIE.items():
+        for p in _candidatos(metodo, inicio):
+            pronos, siguiente, _, _ = _pronosticar_serie(ys, metodo, p)
+            opciones.append({"metodo":metodo, "parametro":p, "nombre":nombre,
+                             "etiqueta":f"{simbolo} = {p:g}", "siguiente":siguiente,
+                             **_metricas(ys, pronos, inicio)})
+
+    # El signo importa: una correlación inversa no sigue la dirección de la serie.
+    opciones.sort(key=lambda o: -o["r"] if o["r"] is not None else math.inf)
+    max_r = opciones[0]["r"]
+    mejores = [o for o in opciones if o["r"] is not None and
+               math.isclose(o["r"], max_r, abs_tol=1e-12, rel_tol=0)]
+    menor_error = min(opciones, key=lambda o: o["MAD"])
+    fmt = _numero_serie
+    resumen = {"inicio":inicio+1, "fin":n, "cantidad":len(opciones),
+               "mejor":mejores[0] if mejores else None, "empates":len(mejores),
+               "menor_mad":menor_error}
+    resultados = [["Mayor r de Pearson", fmt(max_r) if max_r is not None else "Indefinida"]]
+    resumen["por_metodo"] = []
+    for metodo, (nombre, _) in _METODOS_SERIE.items():
+        lider = next((o for o in opciones if o["metodo"] == metodo and o["r"] is not None), None)
+        if lider:
+            resumen["por_metodo"].append(lider)
+        resultados.append(["Mayor r · " + nombre,
+                           f"{fmt(lider['r'])} ({lider['etiqueta']})" if lider else "Indefinida"])
+    resumen["curvas"] = []
+    for opcion in [*mejores[:1], menor_error]:
+        if any(c["etiqueta"] == opcion["etiqueta"] for c in resumen["curvas"]):
+            continue
+        valores = _pronosticar_serie(ys, opcion["metodo"], opcion["parametro"])[0]
+        resumen["curvas"].append({"etiqueta":opcion["etiqueta"], "valores":valores[inicio:]})
+    pasos = [{"titulo":"Ventana común de evaluación", "detalle":
+              f"Comparamos {len(opciones)} alternativas en los periodos {inicio+1} a {n} ({m} pares).\n"
+              f"Se prueban los enteros k de 2 a {inicio} y los factores α de 0.05 a 1 en pasos de 0.05.\n"
+              f"El pronóstico del periodo {n+1} queda fuera de r porque aún no hay un dato real."}]
+    filas = []
+    for o in opciones:
+        marca = "Mayor r" if o in mejores else ""
+        if o["MAD"] == menor_error["MAD"]:
+            marca = (marca + " · " if marca else "") + "Menor MAD"
+        filas.append([o["etiqueta"], *[fmt(o[k]) for k in ("r","MAD","MSE","MAPE","siguiente")], marca])
+    tablas = [{"titulo":f"Comparación de parámetros · periodos {inicio+1} a {n}",
+               "columnas":["k / α","r","MAD","MSE","MAPE (%)",f"F({n+1})","Distinción"],"filas":filas}]
+    avisos = []
+    if mejores:
+        mejor = mejores[0]
+        resultados += [["Método con mayor r", mejor["nombre"]], ["Parámetro", mejor["etiqueta"]],
+                       ["MAD de esa opción", fmt(mejor["MAD"])],
+                       [f"Pronóstico con mayor r para t = {n+1}", fmt(mejor["siguiente"])]]
+        if len(mejores) > 1:
+            avisos.append(f"{len(mejores)} opciones empatan en r dentro de 1e-12. Se desarrolla la primera de la tabla.")
+        if max_r <= 0:
+            avisos.append("Ninguna correlación es positiva. La mayor r tampoco indica que las dos series suban juntas.")
+        tabla, desarrollo = _desarrollo_r(ys, inicio, mejor)
+        tablas.append(tabla)
+        pasos.extend(desarrollo)
+        pasos.append({"titulo":"Correlación y error absoluto medio",
+                      "detalle":f"La mayor r con signo corresponde a {mejor['etiqueta']} (r ≈ {fmt(max_r)}). "
+                      f"Su MAD es {fmt(mejor['MAD'])}. El menor MAD es {fmt(menor_error['MAD'])} "
+                      f"con {menor_error['etiqueta']}.\nUna r próxima a +1 indica que las variaciones siguen una relación lineal directa. "
+                      "Incluso con r = 1 puede haber una diferencia constante entre el pronóstico y el dato real."})
+    else:
+        avisos.append("No hay una mejor r. Los valores reales o los pronósticos son constantes en la ventana comparada.")
+        pasos.append({"titulo":"Correlación indefinida", "detalle":"Al menos una suma de cuadrados es cero en cada opción. No se puede dividir por cero."})
+    resultados += [["Menor MAD",fmt(menor_error["MAD"])], ["Parámetro de menor MAD",menor_error["etiqueta"]],
+                   ["Periodos comparados",f"{inicio+1} a {n}"]]
+    if 0 in ys[inicio:]:
+        avisos.append("MAPE omite los periodos con valor real cero. Para r, MAD y MSE se conservan todos los pares.")
+    if m < 5:
+        avisos.append(f"Solo se comparan {m} pares. La correlación puede cambiar mucho con pocos datos.")
+    info = ("k corresponde al promedio móvil y α al suavizamiento exponencial. "
+            "La comparación es histórica. La selección automática del pronóstico sigue basándose en el error.")
+    return {"resultados":resultados,"pasos":pasos,"tablas":tablas,"comparacion_r":resumen,
+            "aviso":" ".join(avisos) or None, "info":info}
+
+
 def series_tiempo(cuerpo):
     filas = leer_filas(cuerpo, 1, 3)
+    if len(filas) != len(cuerpo["puntos"]):
+        raise ValueError("Hay periodos vacíos. Completa la serie en orden o elimina las filas sobrantes.")
     ys = [p[0] for p in filas]
     n = len(ys)
     if not all(math.isfinite(y) for y in ys):
         raise ValueError("Los valores deben ser finitos")
+    if cuerpo.get("comparar_r") is True:
+        return _comparar_correlaciones(ys)
     metodo = cuerpo.get("metodo","promedio-movil")
     auto = str(cuerpo.get("optimizar","false")).lower() in ("true","on","1")
     criterio = cuerpo.get("criterio","MAD")
@@ -395,8 +567,12 @@ def series_tiempo(cuerpo):
         resultados.append(["Mejor parámetro por "+criterio,f6(parametro)])
         resultados.append([criterio+" en la ventana comparada",f6(seleccion[criterio])])
         pasos.append({"titulo":"Paso 6. Selección automática","detalle":f"Se probaron {len(comparaciones)} parámetros sobre los mismos periodos {inicio+1}–{n}. Se eligió el menor {criterio}; no garantiza el mejor resultado futuro."})
+    inicio_pares = n - indicadores["periodos"] + 1
+    nota = f"Los indicadores generales usan todos los pares desde t = {inicio_pares} hasta t = {n}. "
+    if indicadores["periodos"] == 2:
+        nota += "Con dos pares variables, |r| siempre vale 1 y no permite comparar parámetros. "
     return {"resultados":resultados,"tablas":tablas,"pasos":pasos,
-            "aviso":None,"info":"La última fila contiene el pronóstico del siguiente periodo. La optimización histórica no implica validación independiente."}
+            "aviso":None,"info":nota + "La última fila proyecta el siguiente periodo. La comparación histórica usa una ventana común."}
 
 
 def _desarrollar(pasos, xs, ys, estimados, modelo, xp, proyeccion, logx=False, logy=False):
