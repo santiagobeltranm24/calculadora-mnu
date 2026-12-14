@@ -1,6 +1,6 @@
 import math
 
-import numpy as np
+from fractions import Fraction
 
 from .nucleo import f6, leer_filas, polinomio_texto
 
@@ -53,7 +53,7 @@ def lineal(cuerpo):
         "resultados": [
             ["x a interpolar", f6(x)],
             ["pendiente m", f6(m)],
-            ["y interpolado", f6(y)],
+            ["y interpolado", repr(y)],
         ],
         "tablas": [{
             "titulo": "Puntos utilizados",
@@ -65,7 +65,7 @@ def lineal(cuerpo):
             {"titulo": "Valor interpolado", "detalle": f"y = y0 + m·(x − x0) = {f6(y0)} + {f6(m)}·({f6(x)} − {f6(x0)}) = {f6(y)}"},
         ],
         "aviso": _fuera_de_rango(xs, x),
-        "info": "Se usan los dos puntos consecutivos que encierran a x.",
+        "info": "Se usa el tramo correspondiente o el tramo extremo más cercano para extrapolar.",
     }
 
 
@@ -76,7 +76,7 @@ def newton_adelante(cuerpo):
 
     h = xs[1] - xs[0]
     for i in range(1, n):
-        if abs((xs[i] - xs[i - 1]) - h) > 1e-8 * max(1.0, abs(h)):
+        if not math.isclose(xs[i] - xs[i - 1], h, rel_tol=1e-8, abs_tol=min(abs(h)*1e-5, 2*math.ulp(xs[i]))):
             raise ValueError("Los valores de x deben estar igualmente espaciados")
 
     columnas = [ys[:]]
@@ -111,7 +111,7 @@ def newton_adelante(cuerpo):
         "resultados": [
             ["paso h", f6(h)],
             ["s = (x − x0) / h", f6(s)],
-            ["P(x) interpolado", f6(suma)],
+            ["P(x) interpolado", repr(suma)],
         ],
         "tablas": [
             {"titulo": "Tabla de diferencias finitas", "columnas": cabecera, "filas": filas_dif},
@@ -130,6 +130,31 @@ def newton_adelante(cuerpo):
     }
 
 
+def _polinomio_resultante(xs, ys):
+    """Desarrolla en aritmética racional los nodos decimales para el informe."""
+    # Una expansión muy larga es menos legible que la combinación de bases.
+    def por_bases():
+        terminos = [f"({y})·L_{i}(x)" for i,y in enumerate(ys)]
+        return ("P(x) = " + " + ".join(terminos) +
+                "\nL_i(x) = Π_(j≠i) (x−x_j)/(x_i−x_j), con los nodos de la tabla.")
+
+    if len(xs) > 20:
+        return por_bases()
+    nodos = [Fraction(str(x)) for x in xs]
+    tabla = [Fraction(str(y)) for y in ys]
+    coef = [tabla[0]]
+    for k in range(1, len(xs)):
+        tabla = [(tabla[i+1]-tabla[i])/(nodos[i+k]-nodos[i]) for i in range(len(xs)-k)]
+        coef.append(tabla[0])
+    # Horner para la forma de Newton. Cada paso multiplica por (x − x_i).
+    pol = [coef[-1]]
+    for t, c in zip(reversed(nodos[:-1]), reversed(coef[:-1])):
+        pol = [pol[0]] + [a-t*b for a,b in zip(pol[1:], pol)] + [c-t*pol[-1]]
+    if any(max(c.numerator.bit_length(), c.denominator.bit_length()) > 160 for c in pol):
+        return por_bases()
+    return "P(x) = " + polinomio_texto(pol)
+
+
 def lagrange(cuerpo):
     xs, ys = _puntos(cuerpo)
     x = _objetivo(cuerpo)
@@ -137,22 +162,17 @@ def lagrange(cuerpo):
 
     filas = []
     suma = 0.0
-    polinomio = np.zeros(n)
     detalles = []
     for i in range(n):
         numerador = 1.0
         denominador = 1.0
-        raices = []
         for j in range(n):
             if j != i:
                 numerador *= (x - xs[j])
                 denominador *= (xs[i] - xs[j])
-                raices.append(xs[j])
         li = numerador / denominador
         suma += ys[i] * li
         filas.append([str(i), f6(xs[i]), f6(ys[i]), f6(li), f6(ys[i] * li)])
-        base = np.poly(raices) if raices else np.array([1.0])
-        polinomio = np.polyadd(polinomio, ys[i] / denominador * base)
         num_factores = " · ".join(f"({f6(x)} − {f6(xs[j])})" for j in range(n) if j != i) or "1"
         den_factores = " · ".join(f"({f6(xs[i])} − {f6(xs[j])})" for j in range(n) if j != i) or "1"
         detalles.append(
@@ -162,12 +182,10 @@ def lagrange(cuerpo):
                         f"Término y_{i}·L_{i} = {f6(ys[i])}·{f6(li)} = {f6(ys[i]*li)}."}
         )
 
-    coeficientes = np.atleast_1d(polinomio).tolist()
-
     return {
         "resultados": [
             ["x a interpolar", f6(x)],
-            ["P(x) interpolado", f6(suma)],
+            ["P(x) interpolado", repr(suma)],
             ["grado máximo del polinomio", str(n - 1)],
         ],
         "tablas": [{
@@ -180,7 +198,7 @@ def lagrange(cuerpo):
             *detalles,
             {"titulo": "Suma de términos evaluados",
              "detalle": "P(x) = " + " + ".join(filas[i][4] for i in range(n)) + f" = {f6(suma)}"},
-            {"titulo": "Polinomio resultante", "detalle": f"P(x) = {polinomio_texto(coeficientes)}"},
+            {"titulo": "Polinomio resultante", "detalle": _polinomio_resultante(xs,ys)},
         ],
         "aviso": _fuera_de_rango(xs, x),
         "info": "P(x) = Σ y_i · L_i(x); no requiere espaciado uniforme.",
@@ -205,15 +223,12 @@ def diferencias_divididas(cuerpo):
     suma = 0.0
     producto = 1.0
     filas_terminos = []
-    polinomio = np.array([0.0])
     for k in range(n):
         if k > 0:
             producto *= (x - xs[k - 1])
         termino = coeficientes[k] * producto
         suma += termino
         filas_terminos.append([str(k), f6(coeficientes[k]), f6(producto), f6(termino), f6(suma)])
-        base = np.poly(xs[:k]) if k > 0 else np.array([1.0])
-        polinomio = np.polyadd(polinomio, coeficientes[k] * base)
 
     cabecera = ["x", "f[x_i]"] + [f"orden {k}" for k in range(1, n)]
     filas_dif = []
@@ -226,7 +241,7 @@ def diferencias_divididas(cuerpo):
     return {
         "resultados": [
             ["x a interpolar", f6(x)],
-            ["P(x) interpolado", f6(suma)],
+            ["P(x) interpolado", repr(suma)],
             ["grado máximo del polinomio", str(n - 1)],
         ],
         "tablas": [
@@ -239,7 +254,7 @@ def diferencias_divididas(cuerpo):
             {"titulo": "Paso 2. Coeficientes", "detalle": "Coeficientes por orden: " + ", ".join(f"c{k}={f6(v)}" for k, v in enumerate(coeficientes))},
             {"titulo": "Paso 3. Términos y sumas parciales", "detalle": "P(x) = c0 + c1(x−x0) + c2(x−x0)(x−x1) + ...; la segunda tabla muestra cada multiplicación."},
             *[{"titulo":f"Término {fila[0]}","detalle":f"({fila[1]}) × ({fila[2]}) = {fila[3]}\nSuma parcial = {fila[4]}"} for fila in filas_terminos],
-            {"titulo": "Paso 4. Polinomio resultante", "detalle": f"P(x) = {polinomio_texto(np.atleast_1d(polinomio).tolist())}"},
+            {"titulo": "Paso 4. Polinomio resultante", "detalle": _polinomio_resultante(xs,ys)},
         ],
         "aviso": _fuera_de_rango(xs, x),
         "info": "Los coeficientes son la primera fila de la tabla: f[x0], f[x0,x1], f[x0,x1,x2], …",

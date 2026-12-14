@@ -1,6 +1,7 @@
 """Datos para gráficas del Hito 4; sin alterar los algoritmos."""
 import math
-import sympy as sp
+import numpy as np
+from .proyecciones import evaluar_modelo
 from .nucleo import VAR, parsear, numerica
 
 def _serie(nombre, puntos, tipo="linea"):
@@ -9,6 +10,7 @@ def _serie(nombre, puntos, tipo="linea"):
 def _grafica(titulo, series, eje_x="x", eje_y="y"):
     return {"titulo":titulo,"eje_x":eje_x,"eje_y":eje_y,"series":series}
 
+@np.errstate(all="ignore")
 def _muestreo(funcion, inicio, fin, n=120):
     if inicio == fin:
         inicio-=1
@@ -42,7 +44,7 @@ def _barycentrica(xs, ys):
         pesos.append(1./producto)
     def evaluar(x):
         for xi,yi in zip(xs,ys):
-            if abs(x-xi)<1e-12*max(1,abs(xi)): return yi
+            if x == xi: return yi
         a=[w/(x-xi) for w,xi in zip(pesos,xs)]
         return sum(v*y for v,y in zip(a,ys))/sum(a)
     return evaluar
@@ -77,15 +79,19 @@ def construir(slug, cuerpo, resultado):
     if slug=="taylor":
         expr=parsear(cuerpo["f"])
         a=float(cuerpo["a"]);x=float(cuerpo["x"]);n=int(cuerpo["n"])
-        polinomio=sp.series(expr,VAR,a,n+1).removeO()
-        real=numerica(expr);aprox=numerica(polinomio)
+        real = numerica(expr)
+        def aprox(z):
+            valor = 0.0
+            for coef in reversed(resultado["coeficientes_taylor"]):
+                valor = valor * (z-a) + coef
+            return valor
         inicio,fin=_rango([a,x])
         datos=[(k,float(fila[5])) for k,fila in enumerate(resultado["tablas"][0]["filas"])]
         return [
             _grafica("Función original y polinomio de Taylor",[
                 _serie("Función original f(x)",_muestreo(real,inicio,fin)),
                 _serie("Polinomio de grado "+str(n),_muestreo(aprox,inicio,fin)),
-                _serie("Punto evaluado",[(x,float(resultado["resultados"][1][1]))],"puntos")]),
+                _serie("Punto evaluado",[(x,resultado["valor_taylor"])],"puntos")]),
             _grafica("Error absoluto al aumentar el orden",[_serie("Error absoluto",datos)],"Orden k","|f(x) − Pₖ(x)|")]
     if slug.startswith("interpolacion-") or slug in ("newton-adelante","lagrange","diferencias-divididas"):
         puntos=sorted(_filas(cuerpo));xs=[p[0] for p in puntos];ys=[p[1] for p in puntos]
@@ -105,13 +111,9 @@ def construir(slug, cuerpo, resultado):
             _serie("Valor interpolado",[(x,y)],"puntos")])]
     if slug.startswith("regresion-"):
         puntos=_filas(cuerpo)
-        parametros={k.split(" ")[0]:float(v) for k,v in resultado["resultados"] if k.split(" ")[0] in ("a","b","c")}
-        a,b,c=parametros["a"],parametros["b"],parametros.get("c",0)
-        xp=cuerpo.get("x_proyectar");xp=float(xp) if xp is not None and str(xp).strip() else None
-        if slug=="regresion-lineal": fn=lambda x:a+b*x
-        elif slug=="regresion-exponencial": fn=lambda x:a*math.exp(b*x)
-        elif slug=="regresion-potencial": fn=lambda x:a*x**b if x>0 else float("nan")
-        else: fn=lambda x:a+b*x+c*x*x
+        xp = cuerpo.get("x_proyectar")
+        xp = float(xp) if xp is not None and str(xp).strip() else None
+        fn = lambda x: evaluar_modelo(resultado["modelo_ajuste"], x)
         inicio,fin=_rango([p[0] for p in puntos],xp)
         if slug=="regresion-potencial": inicio=max(inicio,min(p[0] for p in puntos)*.1)
         series=[_serie("Modelo ajustado",_muestreo(fn,inicio,fin)),_serie("Datos observados",puntos,"puntos")]
@@ -149,7 +151,7 @@ def construir(slug, cuerpo, resultado):
     return []
 
 
-def raices(parametros, r):
+def raices(parametros, r, slug):
     fija = "g" in parametros
     fn = numerica(parsear(parametros["g" if fija else "f"]))
     xs = [p[0] for p in r["puntos"]] + [r["raiz"]]
@@ -164,5 +166,6 @@ def raices(parametros, r):
     curvas = [_grafica("Función y aproximaciones",series)]
     errores = [(fila["n"],fila["error"]) for fila in r["tabla"] if fila["error"] is not None]
     if errores:
-        curvas.append(_grafica("Error por iteración",[_serie("Error",errores)],"Iteración","Error"))
+        etiqueta = "Cota del error" if slug == "biseccion" else "Cambio absoluto"
+        curvas.append(_grafica(etiqueta + " por iteración",[_serie(etiqueta,errores)],"Iteración",etiqueta))
     return curvas

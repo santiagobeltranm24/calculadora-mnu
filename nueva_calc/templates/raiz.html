@@ -129,24 +129,27 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   indicador.textContent = r.convergio ? "✓ Convergencia alcanzada" : "No se alcanzó la tolerancia";
   indicador.dataset.ok = String(r.convergio);
   const ultima = r.tabla.length ? r.tabla[r.tabla.length - 1] : null;
+  const etiqueta = !r.convergio ? "Última aproximación" : (SLUG === "punto-fijo" ? "Punto fijo aproximado" : "Raíz aproximada");
+  const medida = SLUG === "biseccion" ? "Cota del punto medio" : "Cambio absoluto";
   const errorFinal = ultima ? formatear(ultima.error, "error") : "—";
   resumen.innerHTML = `
-    <div><span>raíz aproximada</span><strong>${typeof r.raiz === 'number' ? r.raiz.toPrecision(12) : '—'}</strong></div>
+    <div><span>${etiqueta}</span><strong>${typeof r.raiz === 'number' ? r.raiz.toPrecision(12) : '—'}</strong></div>
     <div><span>iteraciones</span><strong>${r.iteraciones}</strong></div>
-    <div><span>error final</span><strong>${errorFinal}</strong></div>
+    <div><span>${medida}</span><strong>${errorFinal}</strong></div>
+    <div><span>Residuo absoluto</span><strong>${formatear(r.residuo)}</strong></div>
   `;
 
   const pasos = [
     {titulo:"Fórmula del método",detalle:FORMULA},
     {titulo:"Datos y función",detalle:Object.entries(cuerpo).map(([k,v])=>k+" = "+v).join("; ")},
     ...(r.pasos || desarrolloRaices(SLUG,r.tabla,FORMULA).slice(1)),
-    {titulo:"Resultado y verificación",detalle:"Raíz aproximada = "+formatear(r.raiz)+"; error final = "+errorFinal+". "+(r.convergio?"Cumple la tolerancia.":"No cumple la tolerancia solicitada.")}
+    {titulo:"Resultado y verificación",detalle:etiqueta+" = "+formatear(r.raiz)+". "+medida+" = "+errorFinal+". Residuo = "+formatear(r.residuo)+". "+(r.residuo===0?"Residuo calculado igual a cero.":r.convergio?"Cumple el criterio de parada.":"No se verificó convergencia.")}
   ];
   crearTutorPasos(document.getElementById("tutorial-dinamico"),pasos);
   mostrarGraficas(r.graficas,document.getElementById("curvas-locales"));
   reporteActual={
     titulo:TITULO,formula:FORMULA,parametros:cuerpo,
-    resultados:[["Raíz aproximada",r.raiz],["Iteraciones",r.iteraciones],["Error final",errorFinal]],
+    resultados:[[etiqueta,r.raiz],["Iteraciones",r.iteraciones],[medida,errorFinal],["Residuo absoluto",r.residuo]],
     pasos,tablas:[{titulo:"Tabla completa de iteraciones",columnas:{{ m.columnas | map('last') | list | tojson }},
       filas:r.tabla.map(f=>CLAVES.map(k=>f[k]??null))}],
     graficas:r.graficas,

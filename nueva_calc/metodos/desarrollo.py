@@ -47,14 +47,14 @@ def raices(slug, cuerpo, r):
             a,b,fa,fb,c,fc=[f[k] for k in ("a","b","fa","fb","c","fc")]
             lineas=[evaluar_texto("f",expr,a,fa),evaluar_texto("f",expr,b,fb)]
             if slug=="biseccion":
-                lineas += [f"a + b = {fmt(a)} + ({fmt(b)}) = {fmt(a+b)}",f"c = {fmt(a+b)} / 2 = {fmt(c)}",f"Error = ({fmt(b)} − ({fmt(a)}))/2 = {z('error')}"]
+                lineas += [f"a + b = {fmt(a)} + ({fmt(b)}) = {fmt(a+b)}",f"c = {fmt(a+b)} / 2 = {fmt(c)}",f"Cota del error = ({fmt(b)} − ({fmt(a)}))/2 = {z('error')}"]
             else:
                 num=a*fb-b*fa;den=fb-fa
                 lineas += [f"a·f(b) = {fmt(a)} × ({fmt(fb)}) = {fmt(a*fb)}",f"b·f(a) = {fmt(b)} × ({fmt(fa)}) = {fmt(b*fa)}",f"Numerador = {fmt(a*fb)} − ({fmt(b*fa)}) = {fmt(num)}",f"Denominador = {fmt(fb)} − ({fmt(fa)}) = {fmt(den)}",f"c = {fmt(num)} / ({fmt(den)}) = {fmt(c)}",("Primera iteración: aún no existe error entre aproximaciones." if anterior is None else f"Error = |{fmt(c)} − ({fmt(anterior)})| = {z('error')}")]
             lineas += [evaluar_texto("f",expr,c,fc)]
             if fc==0: lineas += ["f(c) = 0: raíz encontrada."]
-            elif f["error"] is None or f["error"]>tol:
-                lineas += [f"f(a) × f(c) = {fmt(fa)} × ({fmt(fc)}) = {fmt(fa*fc)}",f"Siguiente intervalo: [{fmt(a)}, {fmt(c)}]" if fa*fc<0 else f"Siguiente intervalo: [{fmt(c)}, {fmt(b)}]"]
+            elif f["error"] is None or f["error"]>tol or (slug=="falsa-posicion" and abs(fc)>tol):
+                lineas += [f"f(a) × f(c) = {fmt(fa)} × ({fmt(fc)}) = {fmt(fa*fc)}",f"Siguiente intervalo: [{fmt(a)}, {fmt(c)}]" if (fa>0)!=(fc>0) else f"Siguiente intervalo: [{fmt(c)}, {fmt(b)}]"]
             anterior=c
         else:
             a,b,fa,fb,nuevo=[f[k] for k in ("xa","xb","fa","fb","xn")]
@@ -62,5 +62,14 @@ def raices(slug, cuerpo, r):
             lineas=[evaluar_texto("f",expr,a,fa),evaluar_texto("f",expr,b,fb),f"Δx = {fmt(b)} − ({fmt(a)}) = {fmt(dx)}",f"Numerador = {fmt(fb)} × ({fmt(dx)}) = {fmt(num)}",f"Denominador = {fmt(fb)} − ({fmt(fa)}) = {fmt(den)}",f"Cociente = {fmt(num)} / ({fmt(den)}) = {fmt(num/den)}",f"x nuevo = {fmt(b)} − ({fmt(num/den)}) = {fmt(nuevo)}",f"Error = |{fmt(nuevo)} − ({fmt(b)})| = {z('error')}"]
         if f["error"] is not None:
             lineas += [f"Comparación: {z('error')} {'≤' if f['error']<=tol else '>'} {fmt(tol)}"]
+        if slug != "biseccion":
+            valor = r["puntos"][i + (1 if slug in ("secante","falsa-posicion") else 0)][1]
+            if slug == "punto-fijo":
+                valor -= nuevo
+            residuo = abs(valor)
+            etiqueta = "|g(x nuevo) − x nuevo|" if slug == "punto-fijo" else "|f(x nuevo)|"
+            lineas.append(f"Residuo {etiqueta} = {fmt(residuo)} {'≤' if residuo<=tol else '>'} {fmt(tol)}")
+            if residuo == 0:
+                lineas.append("El residuo calculado es cero. Se detiene la iteración.")
         agregar(f"Iteración {i} — desarrollo completo",lineas)
     return pasos

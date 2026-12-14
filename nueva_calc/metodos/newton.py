@@ -1,11 +1,10 @@
-from .nucleo import parsear, numerica, evaluar, resultado, VAR
+from .nucleo import funcion_real, evaluar, resultado, VAR, numerica, verificar_derivada
 import sympy as sp
 
 
 def ejecutar(f, x0, tol=1e-6, iter_max=50):
-    expr = parsear(f)
+    expr, fn = funcion_real(f)
     derivada = sp.diff(expr, VAR)
-    fn = numerica(expr)
     dfn = numerica(derivada)
 
     xi = float(x0)
@@ -18,15 +17,17 @@ def ejecutar(f, x0, tol=1e-6, iter_max=50):
         if fxi == 0:
             convergio = True
             break
+        verificar_derivada(expr, xi)
         dfxi = evaluar(dfn, xi)
         if dfxi == 0:
             raise ValueError(f"La derivada se anula en x = {xi}")
         xn = xi - fxi / dfxi
         error = abs(xn - xi)
         tabla.append({"n": paso, "xi": xi, "fxi": fxi, "dfxi": dfxi, "xn": xn, "error": error})
-        puntos.append([xn, evaluar(fn, xn)])
+        fxn = evaluar(fn, xn)
+        puntos.append([xn, fxn])
         xi = xn
-        if error <= tol:
+        if fxn == 0 or (error <= tol and abs(fxn) <= tol):
             convergio = True
             break
 

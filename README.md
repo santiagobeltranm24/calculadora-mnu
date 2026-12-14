@@ -24,11 +24,23 @@ La navegación conserva el orden del catálogo. El buscador, los temas claro y o
 
 ## Precisión y alcance
 
+### Cómo interpretar los resultados
+
+- **Bisección.** La mitad del intervalo antes de actualizar los extremos acota el error en la posición del punto medio. Se comprueba la continuidad en el intervalo y se conservan los puntos excluidos por la expresión original, incluso si se cancela un factor. Falsa posición usa la misma comprobación de dominio.
+- **Newton, Newton modificado, secante, falsa posición y punto fijo.** Se acepta un residuo calculado igual a cero o se exige que tanto el cambio absoluto como el residuo queden dentro de la tolerancia. Para punto fijo el residuo es |g(x) − x|. La tolerancia es absoluta y depende de la escala de la ecuación. El método llamado «Newton de segundo orden» aplica Newton a f/f′ y utiliza f″.
+- **Sistemas.** Jacobi y Gauss-Seidel comparan el cambio máximo y el residuo máximo con la tolerancia, y paran también si el residuo calculado es cero. Newton para dos ecuaciones usa el residuo máximo y reduce el paso cuando hace falta. En un sistema mal condicionado, incluso una solución con residuo pequeño puede ser imprecisa.
+- **Errores.** Para un error relativo positivo, se informa el mayor entero n ≥ 1 que satisface el criterio suficiente Er ≤ 0.5 × 10^(−n), o cero si no se garantiza ninguna cifra. La coincidencia exacta se indica por separado.
+- **Polinomios y ajustes.** Los polinomios de interpolación se desarrollan con fracciones a partir de los nodos decimales leídos. Se conserva la forma por bases en expresiones muy grandes. Las regresiones usan datos centrados para evaluar el modelo y evitar pérdidas de precisión. Una respuesta constante deja R² indefinido.
+
+### Referencias y límites
+
 El error absoluto compara el cálculo de máquina con una referencia simbólica o una evaluación numérica que solicita 45 dígitos a SymPy. La precisión solicitada no garantiza cifras correctas para toda función. Con referencia cero, los errores relativo y porcentual quedan indefinidos. La cota de truncamiento se distingue del cálculo por 33 muestras, que puede omitir extremos. Se admiten integrales propias con dominio verificable. No se resuelven integrales impropias por valor principal.
 
 Se admiten expresiones de hasta 300 caracteres con operadores aritméticos, potencias, x, pi, E y funciones como sin(x), exp(x), sqrt(x), log(x) y abs(x). Usa multiplicación explícita. El análisis de dominio y derivabilidad no demuestra regularidad en todos los casos. El límite temporal de 10 segundos opera en el hilo principal de trabajadores síncronos Linux.
 
 Las tablas de datos admiten importación CSV y Excel. Los informes PDF usan fórmulas en texto y gráficas vectoriales. Si se supera 1 MB de datos de reporte, abre todos los pasos y usa la impresión del navegador. Máximos generales de 500 filas, 60 nodos de interpolación, 20 ecuaciones, 500 iteraciones y 200 subintervalos. Algunos métodos imponen límites menores.
+
+Las pruebas de `tests/test_formulas.py` incluyen raíces conocidas, sistemas contrastados con NumPy, recuperación de polinomios, proyecciones con distintas escalas y cuadraturas en ambos sentidos con cotas calculadas mediante fracciones. La comparación de Pearson se contrasta con `statistics.correlation` en `tests/test_series.py`. Para repasar las convenciones, consulta [Newton en Fundamentals of Numerical Computation](https://fncbook.com/newton/) y [medidas de error de B. LeMesurier](https://lemesurierb.people.charleston.edu/numerical-methods-and-analysis-python/main/error-measures-convergence-rates.html).
 
 Ejecuta `python -m unittest discover -s tests` desde `nueva_calc` con las dependencias instaladas y Node.js disponible para comprobar JavaScript.
 

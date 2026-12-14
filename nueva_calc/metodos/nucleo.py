@@ -90,7 +90,64 @@ def numerica(expr):
     return sp.lambdify(VAR, expr, "numpy")
 
 
+def funcion_real(texto, intervalo=None):
+    """Conserva los puntos excluidos incluso si SymPy simplifica un cociente."""
+    restricciones = []
+    expr = parsear(texto, restricciones=restricciones)
+    partes = list(dict.fromkeys([*restricciones, expr]))
+    if intervalo is not None:
+        a, b = intervalo
+        tramo = sp.Interval(*sorted(sp.Rational(str(x)) for x in (a, b)))
+        from sympy.calculus.util import continuous_domain
+        for parte in partes:
+            try:
+                dominio = continuous_domain(parte, VAR, tramo)
+            except NotImplementedError:
+                raise ValueError("No se pudo comprobar la continuidad en el intervalo")
+            if dominio != tramo:
+                raise ValueError("La función debe ser continua y estar definida en todo el intervalo")
+    funciones = [numerica(parte) for parte in partes if parte != expr]
+    fn = numerica(expr)
+
+    def comprobar(x):
+        for restriccion in funciones:
+            evaluar(restriccion, x)
+        return fn(x)
+    return expr, comprobar
+
+
+def expresion_local(expr, x):
+    """En una rama suave, derivar |u| equivale a derivar u o −u."""
+    if not expr.has(sp.Abs):
+        return expr
+    punto = sp.Rational(str(x))
+
+    def rama(u):
+        signo = sp.sign(u.subs(VAR, punto))
+        return signo * u if signo in (-1, 1) else sp.Abs(u)
+
+    return expr.replace(sp.Abs, rama)
+
+
+def verificar_derivada(expr, x):
+    """Comprueba las derivadas laterales en posibles esquinas y fronteras."""
+    potencias = [p for p in expr.atoms(sp.Pow) if p.exp.is_integer is not True]
+    if not potencias and not expr.has(sp.Abs, sp.asin, sp.acos, sp.sign):
+        return
+    punto = sp.Rational(str(x))
+    # Las potencias de bases positivas son suaves en el interior del dominio.
+    if not expr.has(sp.Abs, sp.asin, sp.acos, sp.sign) and all(
+            p.base.subs(VAR, punto).is_positive for p in potencias):
+        return
+    cociente = (expr - expr.subs(VAR, punto)) / (VAR - punto)
+    izq, der = (sp.limit(cociente, VAR, punto, dir=lado) for lado in ("-", "+"))
+    if izq != der or der.is_real is not True or der.is_finite is not True:
+        raise ValueError(f"No existe una derivada bilateral finita en x = {x}")
+
+
 def evaluar(funcion, valor):
+    if not math.isfinite(valor):
+        raise ValueError("El punto de evaluación debe ser finito")
     try:
         with np.errstate(all="ignore"):
             resultado = float(funcion(valor))
@@ -146,9 +203,7 @@ def f6(valor):
         raise ValueError("Resultado fuera del rango finito")
     if valor == 0:
         return "0.000000"
-    if abs(valor) < 1e-6:
-        return f"{valor:.2e}"
-    return f"{valor:.6f}"
+    return format(valor, ".12g")
 
 
 def polinomio_texto(coeficientes):
@@ -156,9 +211,9 @@ def polinomio_texto(coeficientes):
     partes = []
     for i, c in enumerate(coeficientes):
         grado = grado_max - i
-        if abs(c) < 1e-12:
+        if c == 0:
             continue
-        magnitud = f"{abs(c):.6g}"
+        magnitud = str(abs(c))
         if grado == 0:
             cuerpo = magnitud
         elif grado == 1:

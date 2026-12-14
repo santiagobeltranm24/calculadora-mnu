@@ -202,7 +202,12 @@ function renderPasos(pasos, n, contenedor) {
     const h = document.createElement("h4");
     h.textContent = paso.titulo;
     div.appendChild(h);
-    if(paso.matriz) div.appendChild(renderMatriz(paso, n));
+    if (paso.matriz) {
+      const envoltura = document.createElement("div");
+      envoltura.className = "tabla-envoltura";
+      envoltura.appendChild(renderMatriz(paso, n));
+      div.appendChild(envoltura);
+    }
     if(paso.detalle){const p=document.createElement("p");p.className="paso-texto";p.textContent=paso.detalle;div.appendChild(p);}
     contenedor.appendChild(div);
   });
@@ -288,7 +293,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
 
   r.solucion.forEach((v, j) => {
     const d = document.createElement("div");
-    d.innerHTML = `<span>x${j + 1}</span><strong>${v.toFixed(6)}</strong>`;
+    d.innerHTML = `<span>x${j + 1}</span><strong>${formatear(v)}</strong>`;
     solucion.appendChild(d);
   });
   const dr = document.createElement("div");
@@ -313,7 +318,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
     {titulo:"Fórmula del método",detalle:FORMULA},
     {titulo:"Sistema inicial",detalle:"A = "+JSON.stringify(A)+"; b = "+JSON.stringify(b)},
     ...(ITERATIVO?(r.pasos&&r.pasos.length?r.pasos:r.tabla.map(f=>({titulo:"Iteración "+f.n,detalle:"Vector = ("+f.valores.map(v=>formatear(v)).join(", ")+"); error = "+formatear(f.error)}))):(r.pasos||[])),
-    {titulo:"Resultado y residuo",detalle:"x = ("+r.solucion.map(v=>formatear(v)).join(", ")+"); residuo máximo = "+formatear(r.residuo)}
+    {titulo:"Resultado y residuo",detalle:(ITERATIVO&&!r.convergio?"Sin convergencia. Último vector = (":"x = (")+r.solucion.map(v=>formatear(v)).join(", ")+"); residuo máximo = "+formatear(r.residuo)}
   ];
   crearTutorPasos(document.getElementById("tutorial-dinamico"),tutorial);
   const tablaIterativa=ITERATIVO?[{titulo:"Iteraciones",columnas:["n",...Array.from({length:n},(_,i)=>"x"+(i+1)),"Error"],
@@ -321,7 +326,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   const graficasPDF=graficas;
   reporteActual={
     titulo:TITULO_REPORTE,formula:FORMULA,parametros:{A,b,x0:cuerpo.x0,tolerancia:cuerpo.tol},
-    resultados:[...r.solucion.map((v,i)=>["x"+(i+1),v]),["Residuo máximo",r.residuo]],
+    resultados:[["Estado",ITERATIVO&&!r.convergio?"Sin convergencia":"Sistema resuelto"],...r.solucion.map((v,i)=>["x"+(i+1),v]),["Residuo máximo",r.residuo]],
     pasos:tutorial,tablas:tablaIterativa,
     graficas:graficasPDF,aviso:r.aviso,info:r.info
   };

@@ -19,29 +19,58 @@ def _opcional(cuerpo, clave):
 
 def _recta(us, vs):
     n = len(us)
-    su = sum(us)
-    sv = sum(vs)
-    suv = sum(u * v for u, v in zip(us, vs))
-    suu = sum(u * u for u in us)
-    mu = su / n
-    mv = sv / n
-    cov = math.fsum((u - mu) * (v - mv) for u, v in zip(us, vs))
-    var = math.fsum((u - mu) ** 2 for u in us)
-    if var <= 1e-24:
+    su = math.fsum(us)
+    sv = math.fsum(vs)
+    suv = math.fsum(u * v for u, v in zip(us, vs))
+    suu = math.fsum(u * u for u in us)
+    mu, du = _centrar(us)
+    mv, dv = _centrar(vs)
+    cov = math.fsum(x*y for x,y in zip(du, dv))
+    var = math.fsum(x*x for x in du)
+    if var == 0:
         raise ValueError("Los valores de x no pueden ser todos iguales")
     pendiente = cov / var
     intercepto = mv - pendiente * mu
-    return intercepto, pendiente, (n, su, sv, suv, suu)
+    # du[0] = u₀ − media(u). Conserva el desplazamiento aunque la media se redondee.
+    modelo = dict(centro=us[0], desplazamiento=du[0], escala=1, A=mv, B=pendiente)
+    return intercepto, pendiente, (n, su, sv, suv, suu), modelo, (cov, var)
+
+
+def _sustituir_recta(modelo, t):
+    u = f"ln({t})" if modelo["tipo"] == "potencial" else str(t)
+    delta = f"({u} − ({modelo['centro']}) + ({modelo['desplazamiento']:.12g}))"
+    recta = f"{modelo['A']:.12g} + ({modelo['B']:.12g}) × {delta}"
+    return recta if modelo["tipo"] == "lineal" else f"exp({recta})"
 
 
 def _determinacion(reales, ajustados):
-    media = sum(reales) / len(reales)
-    sst = sum((y - media) ** 2 for y in reales)
-    sse = sum((y - yh) ** 2 for y, yh in zip(reales, ajustados))
+    _, dy = _centrar(reales)
+    sst = math.fsum(d*d for d in dy)
+    sse = math.fsum((y - yh) ** 2 for y, yh in zip(reales, ajustados))
     return 1 - sse / sst if sst > 0 else None, sse
 
 
-def _armar(titulo_ecuacion, parametros, filas_tabla, columnas_tabla, r2, sse, proyeccion, pasos, info, aviso=None):
+def evaluar_modelo(modelo, x):
+    """Misma evaluación para la tabla, la proyección y la gráfica."""
+    if modelo["tipo"] == "potencial":
+        if x <= 0:
+            raise ValueError("El modelo potencial requiere x positiva")
+        x = math.log(x)
+    z = (x - modelo["centro"] + modelo.get("desplazamiento", 0)) / modelo["escala"]
+    valor = modelo["A"] + z * (modelo["B"] + z * modelo.get("C", 0))
+    if modelo["tipo"] in ("exponencial", "potencial"):
+        valor = math.exp(valor)
+        if not valor:
+            raise ValueError("El valor positivo del modelo es demasiado pequeño para representarlo")
+    return valor
+
+
+def _coeficiente_exp(A):
+    # Con años de calendario el intercepto puede quedar fuera del rango de float.
+    return f"exp({A:.15g})" if A < -700 or A > 700 else f6(math.exp(A))
+
+
+def _armar(titulo_ecuacion, parametros, filas_tabla, columnas_tabla, r2, sse, proyeccion, pasos, info, *, modelo):
     resultados = [["ecuación", titulo_ecuacion]]
     resultados += parametros
     resultados.append(["coeficiente de determinación R²", (f6(r2) if r2 is not None else "indefinido")])
@@ -52,7 +81,8 @@ def _armar(titulo_ecuacion, parametros, filas_tabla, columnas_tabla, r2, sse, pr
         "resultados": resultados,
         "tablas": [{"titulo": "Tabla de cálculo", "columnas": columnas_tabla, "filas": filas_tabla}],
         "pasos": pasos,
-        "aviso": aviso,
+        "aviso": None,
+        "modelo_ajuste": modelo,
         "info": info,
     }
 
@@ -63,36 +93,31 @@ def lineal(cuerpo):
     ys = [p[1] for p in filas]
     xp = _opcional(cuerpo, "x_proyectar")
 
-    a, b, (n, sx, sy, sxy, sxx) = _recta(xs, ys)
-    ajustados = [a + b * x for x in xs]
+    a, b, (n, sx, sy, sxy, sxx), modelo, (cov, var) = _recta(xs, ys)
+    modelo["tipo"] = "lineal"
+    ajustados = [evaluar_modelo(modelo,x) for x in xs]
     r2, sse = _determinacion(ys, ajustados)
-    mx = sum(xs) / n
-    my = sum(ys) / n
-    numerador_r = math.fsum((x - mx) * (y - my) for x, y in filas)
-    var_x = math.fsum((x - mx) ** 2 for x in xs)
-    var_y = math.fsum((y - my) ** 2 for y in ys)
-    r = max(-1.0, min(1.0, numerador_r / math.sqrt(var_x * var_y))) if var_x > 0 and var_y > 0 else None
-
+    r = _pearson(xs, ys)
     tabla = [
         [str(i + 1), f6(x), f6(y), f6(x * y), f6(x * x), f6(yh), f6(y - yh)]
         for i, (x, y, yh) in enumerate(zip(xs, ys, ajustados))
     ]
     tabla.append(["Σ", f6(sx), f6(sy), f6(sxy), f6(sxx), None, None])
 
-    proyeccion = (f"proyección en x = {xp:g}", a + b * xp) if xp is not None else None
+    proyeccion = (f"proyección en x = {xp:.15g}", evaluar_modelo(modelo,xp)) if xp is not None else None
     pasos = [
         {"titulo": "Sumas", "detalle": f"n = {n},  Σx = {f6(sx)},  Σy = {f6(sy)},  Σxy = {f6(sxy)},  Σx² = {f6(sxx)}"},
-        {"titulo": "Pendiente (sustitución numérica)", "detalle": f"b = (nΣxy − ΣxΣy) / (nΣx² − (Σx)²) = ({n}·{f6(sxy)} − {f6(sx)}·{f6(sy)}) / ({n}·{f6(sxx)} − ({f6(sx)})²) = {f6(b)}. Se calcula internamente con X centrada para mejorar precisión."},
+        {"titulo": "Pendiente (sustitución numérica)", "detalle": f"b = Σ[(x−x̄)(y−ȳ)] / Σ(x−x̄)² ≈ {f6(cov)} / {f6(var)} ≈ {f6(b)}"},
         {"titulo": "Intercepto (sustitución numérica)", "detalle": f"a = ȳ − b·x̄ = ({f6(sy)}/{n}) − ({f6(b)})·({f6(sx)}/{n}) = {f6(a)}"},
         {"titulo": "Paso 4. Correlación de Pearson", "detalle": f"r = Σ[(x−x̄)(y−ȳ)] / √{{Σ(x−x̄)²·Σ(y−ȳ)²}} = {f6(r) if r is not None else 'no definida (Y constante)'}"},
         {"titulo": "Paso 5. Evaluación del ajuste", "detalle": f"Se calcula ŷ_i = a + b·x_i, cada residuo e_i = y_i − ŷ_i y la suma de errores al cuadrado SSE = {f6(sse)}. R² = {(f6(r2) if r2 is not None else "indefinido")}."},
     ]
-    _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} + ({b:.10g}) × ({t})", xp, proyeccion)
+    _desarrollar(pasos, xs, ys, ajustados, lambda t: _sustituir_recta(modelo, t), xp, proyeccion)
     return _armar(
-        f"y = {a:.6g} + {b:.6g}·x",
+        f"y ≈ {a:.12g} + ({b:.12g})·x",
         [["a (intercepto)", repr(a)], ["b (pendiente)", repr(b)], ["coeficiente de correlación r", f6(r) if r is not None else "no definido"]],
         tabla, ["i", "x", "y", "x·y", "x²", "ŷ", "y − ŷ"], r2, sse, proyeccion, pasos,
-        "Modelo y = a + b·x ajustado por mínimos cuadrados.",
+        "Modelo y = a + b·x ajustado por mínimos cuadrados.", modelo=modelo,
     )
 
 
@@ -105,10 +130,11 @@ def exponencial(cuerpo):
     xp = _opcional(cuerpo, "x_proyectar")
 
     lys = [math.log(y) for y in ys]
-    A, B, (n, sx, sly, sxly, sxx) = _recta(xs, lys)
-    a = math.exp(A)
+    A, B, (n, sx, sly, sxly, sxx), modelo, _ = _recta(xs, lys)
+    a = _coeficiente_exp(A)
     b = B
-    ajustados = [a * math.exp(b * x) for x in xs]
+    modelo["tipo"] = "exponencial"
+    ajustados = [evaluar_modelo(modelo,x) for x in xs]
     r2, sse = _determinacion(ys, ajustados)
 
     tabla = [
@@ -117,18 +143,18 @@ def exponencial(cuerpo):
     ]
     tabla.append(["Σ", f6(sx), f6(sum(ys)), f6(sly), f6(sxly), f6(sxx), None])
 
-    proyeccion = (f"proyección en x = {xp:g}", a * math.exp(b * xp)) if xp is not None else None
+    proyeccion = (f"proyección en x = {xp:.15g}", evaluar_modelo(modelo,xp)) if xp is not None else None
     pasos = [
         {"titulo": "Linealización", "detalle": "y = a·e^(b·x)  →  ln y = ln a + b·x"},
         {"titulo": "Regresión de ln y contra x", "detalle": f"ln a = {f6(A)},  b = {f6(B)}"},
-        {"titulo": "Parámetros originales", "detalle": f"a = e^(ln a) = {f6(a)},  b = {f6(b)}"},
+        {"titulo": "Parámetros originales", "detalle": f"a = e^(ln a) = {a},  b = {f6(b)}"},
     ]
-    _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} × exp({b:.10g} × ({t}))", xp, proyeccion, logy=True)
+    _desarrollar(pasos, xs, ys, ajustados, lambda t: _sustituir_recta(modelo, t), xp, proyeccion, logy=True)
     return _armar(
-        f"y = {a:.6g}·e^({b:.6g}·x)",
-        [["a", repr(a)], ["b", repr(b)]],
+        f"y = {a}·e^({b:.12g}·x)",
+        [["a", a], ["b", repr(b)]],
         tabla, ["i", "x", "y", "ln y", "x·ln y", "x²", "ŷ"], r2, sse, proyeccion, pasos,
-        "El R² se calcula sobre los valores originales de y.",
+        "El R² se calcula sobre los valores originales de y.", modelo=modelo,
     )
 
 
@@ -144,10 +170,11 @@ def potencial(cuerpo):
 
     lxs = [math.log(x) for x in xs]
     lys = [math.log(y) for y in ys]
-    A, B, (n, slx, sly, slxly, slxlx) = _recta(lxs, lys)
-    a = math.exp(A)
+    A, B, (n, slx, sly, slxly, slxlx), modelo, _ = _recta(lxs, lys)
+    a = _coeficiente_exp(A)
     b = B
-    ajustados = [a * x ** b for x in xs]
+    modelo["tipo"] = "potencial"
+    ajustados = [evaluar_modelo(modelo,x) for x in xs]
     r2, sse = _determinacion(ys, ajustados)
 
     tabla = [
@@ -156,18 +183,18 @@ def potencial(cuerpo):
     ]
     tabla.append(["Σ", f6(sum(xs)), f6(sum(ys)), f6(slx), f6(sly), f6(slxly), f6(slxlx), None])
 
-    proyeccion = (f"proyección en x = {xp:g}", a * xp ** b) if xp is not None else None
+    proyeccion = (f"proyección en x = {xp:.15g}", evaluar_modelo(modelo,xp)) if xp is not None else None
     pasos = [
         {"titulo": "Linealización", "detalle": "y = a·x^b  →  ln y = ln a + b·ln x"},
         {"titulo": "Regresión de ln y contra ln x", "detalle": f"ln a = {f6(A)},  b = {f6(B)}"},
-        {"titulo": "Parámetros originales", "detalle": f"a = e^(ln a) = {f6(a)},  b = {f6(b)}"},
+        {"titulo": "Parámetros originales", "detalle": f"a = e^(ln a) = {a},  b = {f6(b)}"},
     ]
-    _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} × ({t})^({b:.10g})", xp, proyeccion, logx=True, logy=True)
+    _desarrollar(pasos, xs, ys, ajustados, lambda t: _sustituir_recta(modelo, t), xp, proyeccion, logx=True, logy=True)
     return _armar(
-        f"y = {a:.6g}·x^{b:.6g}",
-        [["a", repr(a)], ["b", repr(b)]],
+        f"y = {a}·x^{b:.12g}",
+        [["a", a], ["b", repr(b)]],
         tabla, ["i", "x", "y", "ln x", "ln y", "ln x·ln y", "(ln x)²", "ŷ"], r2, sse, proyeccion, pasos,
-        "El R² se calcula sobre los valores originales de y.",
+        "El R² se calcula sobre los valores originales de y.", modelo=modelo,
     )
 
 
@@ -188,9 +215,9 @@ def cuadratica(cuerpo):
 
     # Ajuste por mínimos cuadrados con X centradas y escaladas.
     import numpy as np
-    centro = sum(xs) / n
+    centro = math.fsum(xs) / n
     escala = max(abs(x - centro) for x in xs)
-    if escala <= 1e-12:
+    if escala == 0:
         raise ValueError("Se necesitan al menos 3 valores distintos de x")
     z = np.array([(x - centro) / escala for x in xs], dtype=float)
     matriz_ajuste = np.column_stack((np.ones(n), z, z * z))
@@ -202,7 +229,8 @@ def cuadratica(cuerpo):
     b = B / escala - 2 * c * centro
     a = A - (B / escala) * centro + c * centro ** 2
 
-    ajustados = [a + b * x + c * x * x for x in xs]
+    modelo = dict(tipo="cuadratica", centro=centro, escala=escala, A=A, B=B, C=C)
+    ajustados = [evaluar_modelo(modelo,x) for x in xs]
     r2, sse = _determinacion(ys, ajustados)
 
     tabla = [
@@ -211,14 +239,14 @@ def cuadratica(cuerpo):
     ]
     tabla.append(["Σ", f6(s1), f6(sy), f6(s2), f6(s3), f6(s4), f6(sxy), f6(sx2y), None])
 
-    proyeccion = (f"proyección en x = {xp:g}", a + b * xp + c * xp * xp) if xp is not None else None
+    proyeccion = (f"proyección en x = {xp:.15g}", evaluar_modelo(modelo,xp)) if xp is not None else None
     pasos = [
         {"titulo": "Ecuaciones normales", "detalle": (
             f"{n}·a + {f6(s1)}·b + {f6(s2)}·c = {f6(sy)}\n"
             f"{f6(s1)}·a + {f6(s2)}·b + {f6(s3)}·c = {f6(sxy)}\n"
             f"{f6(s2)}·a + {f6(s3)}·b + {f6(s4)}·c = {f6(sx2y)}"
         )},
-        {"titulo": "Solución por mínimos cuadrados estables", "detalle": f"Se centra y escala x antes de resolver: a = {f6(a)}, b = {f6(b)}, c = {f6(c)}"},
+        {"titulo": "Solución por mínimos cuadrados estables", "detalle": f"En la variable z se obtiene ŷ = A + B·z + C·z² con A ≈ {f6(A)}, B ≈ {f6(B)}, C ≈ {f6(C)}."},
     ]
     pasos.insert(0, {"titulo":"Potencias y productos de las observaciones",
         "detalle":"\n".join(f"x = {x}, y = {y}: x² = {x*x:.10g}, x³ = {x*x:.10g} × {x} = {x**3:.10g}, x⁴ = {x**3:.10g} × {x} = {x**4:.10g}, xy = {x*y:.10g}, x²y = {x*x:.10g} × {y} = {x*x*y:.10g}" for x,y in filas)})
@@ -231,12 +259,12 @@ def cuadratica(cuerpo):
     except ValueError:
         pasos.append({"titulo":"Condicionamiento","detalle":"Las ecuaciones normales son inestables. Se conserva la solución de mínimos cuadrados."})
     pasos.append({"titulo":"Regreso a x","detalle":f"c = {C:.10g}/{escala}² = {c:.10g}\nb = {B:.10g}/{escala} − 2 × {c:.10g} × {centro} ≈ {b:.10g}\na = {A:.10g} − ({B:.10g}/{escala}) × {centro} + {c:.10g} × {centro}² ≈ {a:.10g}"})
-    _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{a:.10g} + ({b:.10g}) × ({t}) + ({c:.10g}) × ({t})²", xp, proyeccion)
+    _desarrollar(pasos, xs, ys, ajustados, lambda t: f"{A:.12g} + ({B:.12g}) × ({(t-centro)/escala:.12g}) + ({C:.12g}) × ({(t-centro)/escala:.12g})²", xp, proyeccion, cuadratica=True)
     return _armar(
-        f"y = {a:.6g} + {b:.6g}·x + {c:.6g}·x²",
+        f"y ≈ {A:.12g} + ({B:.12g})·z + ({C:.12g})·z², z = (x − ({centro:.15g})) / {escala:.15g}",
         [["a", repr(a)], ["b", repr(b)], ["c", repr(c)]],
         tabla, ["i", "x", "y", "x²", "x³", "x⁴", "x·y", "x²·y", "ŷ"], r2, sse, proyeccion, pasos,
-        "Modelo y = a + b·x + c·x² ajustado por mínimos cuadrados.",
+        "Los coeficientes a, b y c corresponden a y = a + b·x + c·x². La proyección usa la ecuación equivalente en z para conservar la precisión.", modelo=modelo,
     )
 
 
@@ -575,10 +603,14 @@ def series_tiempo(cuerpo):
             "aviso":None,"info":nota + "La última fila proyecta el siguiente periodo. La comparación histórica usa una ventana común."}
 
 
-def _desarrollar(pasos, xs, ys, estimados, modelo, xp, proyeccion, logx=False, logy=False):
+def _desarrollar(pasos, xs, ys, estimados, modelo, xp, proyeccion, logx=False, logy=False, cuadratica=False):
     us = list(map(math.log,xs)) if logx else xs
     vs = list(map(math.log,ys)) if logy else ys
     n = len(xs)
+    if not cuadratica:
+        pasos.append({"titulo":"Evaluación centrada", "detalle":
+            "Para evaluar con mayor precisión se usa v̂ = v̄ + B·[(u − u₁) + (u₁ − ū)]. "
+            + ("Se recupera ŷ = exp(v̂)." if logy else "Aquí u = x, v = y y B es la pendiente b.")})
     for i,(x,y,u,v,p) in enumerate(zip(xs,ys,us,vs,estimados),1):
         datos = (f"u = ln({x}) ≈ {u:.10g}" if logx else f"u = {x}")
         datos += (f", v = ln({y}) ≈ {v:.10g}" if logy else f", v = {y}")
@@ -586,16 +618,16 @@ def _desarrollar(pasos, xs, ys, estimados, modelo, xp, proyeccion, logx=False, l
             f"\nu·v = {u:.10g} × {v:.10g} ≈ {u*v:.10g}, u² ≈ {u*u:.10g}\n"
             f"ŷ = {modelo(x)} ≈ {p:.10g}\ne = {y} − ({p:.10g}) ≈ {y-p:.10g}, e² ≈ {(y-p)**2:.10g}"})
     if logy:
-        A,B,(_,su,sv,suv,suu) = _recta(us,vs)
+        A,B,(_,su,sv,suv,suu),_,(cov,var) = _recta(us,vs)
         r = _pearson(us,vs)
         pasos.insert(1, {"titulo":"Ecuaciones normales de la recta transformada",
             "latex":r"B=\frac{n\sum uv-\sum u\sum v}{n\sum u^2-(\sum u)^2},\quad A=\bar v-B\bar u",
             "detalle":f"{n} A + {su:.10g} B = {sv:.10g}\n{su:.10g} A + {suu:.10g} B = {suv:.10g}\n"
-            f"B = ({n} × {suv:.10g} − {su:.10g} × {sv:.10g}) / ({n} × {suu:.10g} − ({su:.10g})²) ≈ {B:.10g}\n"
-            f"A = ({sv:.10g} − {B:.10g} × {su:.10g}) / {n} ≈ {A:.10g}\na = exp({A:.10g}) ≈ {math.exp(A):.10g}\n"
+            f"B = Σ[(u−ū)(v−v̄)] / Σ(u−ū)² ≈ {f6(cov)} / {f6(var)} ≈ {B:.10g}\n"
+            f"A = ({sv:.10g} − {B:.10g} × {su:.10g}) / {n} ≈ {A:.10g}\na = exp({A:.10g}) ≈ {_coeficiente_exp(A)}\n"
             f"r(u,v) ≈ {f6(r) if r is not None else 'indefinido'}"})
-    media = sum(ys)/n
-    sst = sum((y-media)**2 for y in ys)
+    media, dy = _centrar(ys)
+    sst = math.fsum(d*d for d in dy)
     r2,sse = _determinacion(ys,estimados)
     pasos.append({"titulo":"Errores en la escala original","detalle":
         f"SSE = Σe² ≈ {sse:.10g}, SST = Σ(y − {media:.10g})² ≈ {sst:.10g}\n"

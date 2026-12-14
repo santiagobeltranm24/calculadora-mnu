@@ -1,6 +1,7 @@
 import math
 
-EPS = 1e-12
+import numpy as np
+import sympy as sp
 
 
 def _preparar(A, b):
@@ -10,7 +11,16 @@ def _preparar(A, b):
     matriz = [[float(v) for v in A[i]] + [float(b[i])] for i in range(n)]
     if not all(math.isfinite(v) for fila in matriz for v in fila):
         raise ValueError("La matriz y el vector deben ser finitos")
-    return matriz
+    coef = [fila[:-1] for fila in matriz]
+    condicion = np.linalg.cond(coef, np.inf)
+    aviso = None
+    if not math.isfinite(condicion) or condicion > 1e12:
+        # Un pivote pequeño respecto a la fila no demuestra singularidad.
+        exacta = sp.Matrix([[sp.Rational(str(v)) for v in fila] for fila in coef])
+        if exacta.det(method="domain-ge") == 0:
+            raise ValueError("Matriz singular. El sistema no tiene solución única.")
+        aviso = "Matriz mal condicionada. La solución puede ser sensible al redondeo incluso con residuo pequeño."
+    return matriz, aviso
 
 
 def _copia(aum):
@@ -24,15 +34,15 @@ def _residuo(A, b, x):
 
 def _pivotear(aum, k, n, pasos):
     p = max(range(k, n), key=lambda i: abs(aum[i][k]))
-    if aum[p][k] == 0 or abs(aum[p][k]) < EPS * max(map(abs,aum[p][:-1])):
-        raise ValueError("El sistema es singular: no tiene solución única")
+    if aum[p][k] == 0:
+        raise ValueError("Pivote nulo. No se puede obtener una solución única con esta precisión")
     if p != k:
         aum[k], aum[p] = aum[p], aum[k]
         pasos.append({"titulo": f"Pivoteo parcial: intercambio F{k + 1} ↔ F{p + 1}", "matriz": _copia(aum), "pivote": [k, k]})
 
 
 def gauss_pivoteo(A, b):
-    aum = _preparar(A, b)
+    aum, aviso = _preparar(A, b)
     n = len(aum)
     pasos = [{"titulo": "Matriz aumentada inicial", "matriz": _copia(aum), "pivote": None}]
 
@@ -41,7 +51,7 @@ def gauss_pivoteo(A, b):
         multiplicadores = []
         for i in range(k + 1, n):
             m = aum[i][k] / aum[k][k]
-            multiplicadores.append(f"m{i + 1}{k + 1} = {m:.4f}")
+            multiplicadores.append(f"m{i + 1}{k + 1} = {m:.12g}")
             operaciones = [f"m = {aum[i][k]:.12g} / ({aum[k][k]:.12g}) = {m:.12g}"]
             for j in range(k, n + 1):
                 previo = aum[i][j]
@@ -62,11 +72,11 @@ def gauss_pivoteo(A, b):
         productos = " + ".join(f"({aum[i][j]:.12g} × {x[j]:.12g})" for j in range(i+1,n)) or "0"
         pasos.append({"titulo":f"Sustitución regresiva: x{i+1}","detalle":f"Suma = {productos} = {suma:.12g}\nx{i+1} = ({aum[i][n]:.12g} − ({suma:.12g})) / ({aum[i][i]:.12g}) = {x[i]:.12g}"})
 
-    return {"solucion": x, "pasos": pasos, "residuo": _residuo(A, b, x)}
+    return {"solucion": x, "pasos": pasos, "residuo": _residuo(A, b, x), "aviso": aviso}
 
 
 def gauss_jordan_pivoteo(A, b):
-    aum = _preparar(A, b)
+    aum, aviso = _preparar(A, b)
     n = len(aum)
     pasos = [{"titulo": "Matriz aumentada inicial", "matriz": _copia(aum), "pivote": None}]
 
@@ -76,7 +86,7 @@ def gauss_jordan_pivoteo(A, b):
         anterior = aum[k][:]
         aum[k] = [v / pivote for v in aum[k]]
         aum[k][k] = 1.0
-        pasos.append({"titulo": f"Normalización: F{k + 1} ← F{k + 1} / {pivote:.4f}", "matriz": _copia(aum), "pivote": [k, k], "detalle":"\n".join(f"{v:.12g} / ({pivote:.12g}) = {nuevo:.12g}" for v,nuevo in zip(anterior,aum[k]))})
+        pasos.append({"titulo": f"Normalización: F{k + 1} ← F{k + 1} / {pivote:.12g}", "matriz": _copia(aum), "pivote": [k, k], "detalle":"\n".join(f"{v:.12g} / ({pivote:.12g}) = {nuevo:.12g}" for v,nuevo in zip(anterior,aum[k]))})
 
         for i in range(n):
             if i == k:
@@ -94,11 +104,11 @@ def gauss_jordan_pivoteo(A, b):
         pasos.append({"titulo": f"Eliminación en la columna {k + 1} (arriba y abajo del pivote)", "matriz": _copia(aum), "pivote": [k, k]})
 
     x = [aum[i][n] for i in range(n)]
-    return {"solucion": x, "pasos": pasos, "residuo": _residuo(A, b, x)}
+    return {"solucion": x, "pasos": pasos, "residuo": _residuo(A, b, x), "aviso": aviso}
 
 
 def jacobi(A, b, x0=None, tol=1e-6, iter_max=50):
-    aum = _preparar(A, b)
+    aum, aviso = _preparar(A, b)
     n = len(aum)
     M = [fila[:n] for fila in aum]
     c = [fila[n] for fila in aum]
@@ -110,10 +120,11 @@ def jacobi(A, b, x0=None, tol=1e-6, iter_max=50):
     dominante = all(
         abs(M[i][i]) > sum(abs(M[i][j]) for j in range(n) if j != i) for i in range(n)
     )
-    aviso = None if dominante else "La matriz no es estrictamente diagonal dominante: la convergencia no está garantizada"
+    if not dominante:
+        aviso = aviso or "La matriz no es estrictamente diagonal dominante. La convergencia no está garantizada."
 
     x = [float(v) for v in x0] if x0 else [0.0] * n
-    if len(x) != n:
+    if len(x) != n or not all(map(math.isfinite, x)):
         raise ValueError("El vector inicial debe tener n componentes")
 
     tabla = []
@@ -121,12 +132,11 @@ def jacobi(A, b, x0=None, tol=1e-6, iter_max=50):
     convergio = False
 
     for paso in range(1, int(iter_max) + 1):
-        if True:
-            for i in range(n):
-                terminos = " + ".join(f"({M[i][j]:.6g}·{x[j]:.6g})" for j in range(n) if j != i) or "0"
-                valor = (c[i]-sum(M[i][j]*x[j] for j in range(n) if j != i))/M[i][i]
-                procedimiento.append({"titulo":f"Iteración {paso}, variable x{i+1}",
-                    "detalle":f"x{i+1} = ({c[i]:.6g} − ({terminos})) / {M[i][i]:.6g} = {valor:.9g}"})
+        for i in range(n):
+            terminos = " + ".join(f"({M[i][j]:.12g}·{x[j]:.12g})" for j in range(n) if j != i) or "0"
+            valor = (c[i]-sum(M[i][j]*x[j] for j in range(n) if j != i))/M[i][i]
+            procedimiento.append({"titulo":f"Iteración {paso}, variable x{i+1}",
+                "detalle":f"x{i+1} = ({c[i]:.12g} − ({terminos})) / {M[i][i]:.12g} = {valor:.12g}"})
         nuevo = [
             (c[i] - sum(M[i][j] * x[j] for j in range(n) if j != i)) / M[i][i]
             for i in range(n)
@@ -137,7 +147,10 @@ def jacobi(A, b, x0=None, tol=1e-6, iter_max=50):
         procedimiento.append({"titulo":f"Iteración {paso}: error","detalle":"\n".join(f"|{nuevo[i]:.12g} − ({x[i]:.12g})| = {abs(nuevo[i]-x[i]):.12g}" for i in range(n))+f"\nError máximo = {error:.12g}; tolerancia = {tol:.12g}"})
         tabla.append({"n": paso, "valores": nuevo, "error": error})
         x = nuevo
-        if error <= tol:
+        residuo = _residuo(A, b, x)
+        procedimiento[-1]["detalle"] += (f"\nResiduo máximo = {residuo:.12g}. "
+            f"Se compara el cambio y el residuo con {tol:.12g}.")
+        if residuo == 0 or (error <= tol and residuo <= tol):
             convergio = True
             break
 
@@ -158,7 +171,7 @@ def gauss_seidel(A, b, x0=None, tol=1e-6, iter_max=50):
         raise ValueError("La tolerancia debe ser mayor que cero")
     if not 1 <= int(iter_max) <= 10000:
         raise ValueError("Las iteraciones máximas deben estar entre 1 y 10000")
-    aum = _preparar(A, b)
+    aum, aviso = _preparar(A, b)
     n = len(aum)
     M = [fila[:n] for fila in aum]
     c = [fila[n] for fila in aum]
@@ -170,10 +183,11 @@ def gauss_seidel(A, b, x0=None, tol=1e-6, iter_max=50):
     dominante = all(
         abs(M[i][i]) > sum(abs(M[i][j]) for j in range(n) if j != i) for i in range(n)
     )
-    aviso = None if dominante else "La matriz no es estrictamente diagonal dominante: la convergencia no está garantizada"
+    if not dominante:
+        aviso = aviso or "La matriz no es estrictamente diagonal dominante. La convergencia no está garantizada."
 
     x = [float(v) for v in x0] if x0 else [0.0] * n
-    if len(x) != n:
+    if len(x) != n or not all(map(math.isfinite, x)):
         raise ValueError("El vector inicial debe tener n componentes")
 
     tabla = []
@@ -186,17 +200,19 @@ def gauss_seidel(A, b, x0=None, tol=1e-6, iter_max=50):
             aportes = [(M[i][j], x[j]) for j in range(n) if j != i]
             suma = sum(a*v for a,v in aportes)
             calculado = (c[i]-suma)/M[i][i]
-            if True:
-                detalle_suma = " + ".join(f"({a:.6g}·{v:.6g})" for a,v in aportes) or "0"
-                procedimiento.append({"titulo":f"Iteración {paso}, x{i+1}",
-                   "detalle":f"x{i+1} = [{c[i]:.6g} − ({detalle_suma})] / {M[i][i]:.6g} = {calculado:.9g}"})
+            detalle_suma = " + ".join(f"({a:.12g}·{v:.12g})" for a,v in aportes) or "0"
+            procedimiento.append({"titulo":f"Iteración {paso}, x{i+1}",
+               "detalle":f"x{i+1} = [{c[i]:.12g} − ({detalle_suma})] / {M[i][i]:.12g} = {calculado:.12g}"})
             x[i] = calculado
         if not all(math.isfinite(v) for v in x):
             raise ValueError("El método diverge: aparecen valores no finitos")
         error = max(abs(x[i] - previo[i]) for i in range(n))
         procedimiento.append({"titulo":f"Iteración {paso}: error","detalle":"\n".join(f"|{x[i]:.12g} − ({previo[i]:.12g})| = {abs(x[i]-previo[i]):.12g}" for i in range(n))+f"\nError máximo = {error:.12g}; tolerancia = {tol:.12g}"})
         tabla.append({"n": paso, "valores": x[:], "error": error})
-        if error <= tol:
+        residuo = _residuo(A, b, x)
+        procedimiento[-1]["detalle"] += (f"\nResiduo máximo = {residuo:.12g}. "
+            f"Se compara el cambio y el residuo con {tol:.12g}.")
+        if residuo == 0 or (error <= tol and residuo <= tol):
             convergio = True
             break
 

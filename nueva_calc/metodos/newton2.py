@@ -1,12 +1,11 @@
-from .nucleo import parsear, numerica, evaluar, resultado, VAR
+from .nucleo import funcion_real, evaluar, resultado, VAR, numerica, verificar_derivada, expresion_local
 import sympy as sp
 
 
 def ejecutar(f, x0, tol=1e-6, iter_max=50):
-    expr = parsear(f)
+    expr, fn = funcion_real(f)
     derivada = sp.diff(expr, VAR)
     segunda = sp.diff(derivada, VAR)
-    fn = numerica(expr)
     dfn = numerica(derivada)
     d2fn = numerica(segunda)
 
@@ -20,8 +19,15 @@ def ejecutar(f, x0, tol=1e-6, iter_max=50):
         if fxi == 0:
             convergio = True
             break
+        verificar_derivada(expr, xi)
         dfxi = evaluar(dfn, xi)
-        d2fxi = evaluar(d2fn, xi)
+        if expr.has(sp.Abs):
+            primera_local = sp.diff(expresion_local(expr, xi), VAR)
+            verificar_derivada(primera_local, xi)
+            d2fxi = evaluar(numerica(sp.diff(primera_local, VAR)), xi)
+        else:
+            verificar_derivada(derivada, xi)
+            d2fxi = evaluar(d2fn, xi)
         if dfxi == 0:
             raise ValueError("Punto estacionario sin raíz. Cambia el valor inicial.")
         denominador = dfxi ** 2 - fxi * d2fxi
@@ -33,9 +39,10 @@ def ejecutar(f, x0, tol=1e-6, iter_max=50):
             "n": paso, "xi": xi, "fxi": fxi, "dfxi": dfxi,
             "d2fxi": d2fxi, "xn": xn, "error": error,
         })
-        puntos.append([xn, evaluar(fn, xn)])
+        fxn = evaluar(fn, xn)
+        puntos.append([xn, fxn])
         xi = xn
-        if error <= tol:
+        if fxn == 0 or (error <= tol and abs(fxn) <= tol):
             convergio = True
             break
 

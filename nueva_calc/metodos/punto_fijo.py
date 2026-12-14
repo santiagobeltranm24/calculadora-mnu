@@ -1,10 +1,12 @@
-from .nucleo import parsear, numerica, evaluar, resultado, VAR
+from .nucleo import funcion_real, evaluar, resultado, VAR, numerica
 import sympy as sp
 
 
 def ejecutar(g, x0, tol=1e-6, iter_max=50):
-    expr = parsear(g)
-    fn = numerica(expr)
+    expr, fn = funcion_real(g)
+    diferencia = expr - VAR
+    if not diferencia.free_symbols and diferencia.is_zero is False:
+        raise ValueError("g(x) − x es una constante no nula. No existe punto fijo.")
     derivada = sp.diff(expr, VAR)
     dfn = numerica(derivada)
 
@@ -25,9 +27,10 @@ def ejecutar(g, x0, tol=1e-6, iter_max=50):
         xn = evaluar(fn, xi)
         error = abs(xn - xi)
         tabla.append({"n": paso, "xi": xi, "gxi": xn, "error": error})
-        puntos.append([xi, xn])
+        siguiente = evaluar(fn, xn)
+        puntos.append([xn, siguiente])
         xi = xn
-        if error <= tol:
+        if siguiente == xn or (error <= tol and abs(siguiente - xn) <= tol):
             convergio = True
             break
 

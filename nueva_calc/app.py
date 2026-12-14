@@ -19,7 +19,7 @@ RAICES = {
         "grafica": False,
         "titulo": "Bisección",
         "resumen": "Divide el intervalo [a, b] a la mitad conservando el cambio de signo.",
-        "descripcion": "Requiere f(a)·f(b) < 0. En cada paso toma el punto medio c y se queda con la mitad donde f cambia de signo; el error baja a la mitad en cada iteración.",
+        "descripcion": "Requiere continuidad y signos opuestos, salvo si un extremo ya es raíz. En cada paso toma el punto medio c y se queda con la mitad donde f cambia de signo; la cota se reduce a la mitad en cada iteración.",
         "funcion": biseccion.ejecutar,
         "campos": [
             {"nombre": "f", "etiqueta": "f(x)", "valor": "x**3 + 4*x**2 - 10", "texto": True},
@@ -27,7 +27,7 @@ RAICES = {
             {"nombre": "b", "etiqueta": "b", "valor": "2"},
             CAMPO_TOL, CAMPO_ITER,
         ],
-        "columnas": [["n", "n"], ["a", "a"], ["b", "b"], ["c", "c"], ["fc", "f(c)"], ["error", "error"]],
+        "columnas": [["n", "n"], ["a", "a"], ["b", "b"], ["c", "c"], ["fc", "f(c)"], ["error", "cota"]],
         "ggb": "f",
     },
     "falsa-posicion": {
@@ -35,7 +35,7 @@ RAICES = {
         "grafica": False,
         "titulo": "Falsa posición",
         "resumen": "Usa la recta entre (a, f(a)) y (b, f(b)) para estimar la raíz.",
-        "descripcion": "Variante de bisección que, en lugar del punto medio, toma el corte con el eje x de la recta que une los extremos. Requiere f(a)·f(b) < 0.",
+        "descripcion": "Variante de bisección que, en lugar del punto medio, toma el corte con el eje x de la recta que une los extremos. Requiere continuidad y signos opuestos, salvo si un extremo ya es raíz.",
         "funcion": falsa_posicion.ejecutar,
         "campos": [
             {"nombre": "f", "etiqueta": "f(x)", "valor": "x**3 + 4*x**2 - 10", "texto": True},
@@ -82,7 +82,7 @@ RAICES = {
         "grafica": True,
         "titulo": "Newton-Raphson",
         "resumen": "Usa la derivada simbólica: x_(n+1) = x_n − f/f'.",
-        "descripcion": "Deriva f(x) automáticamente y avanza por la tangente en cada punto. Converge rápido cuando la derivada no se anula cerca de la raíz.",
+        "descripcion": "Deriva f(x) automáticamente y avanza por la tangente en cada punto. Para una función suave con raíz simple, la convergencia es al menos cuadrática si el valor inicial está suficientemente cerca.",
         "funcion": newton.ejecutar,
         "campos": [
             {"nombre": "f", "etiqueta": "f(x)", "valor": "x**3 + 4*x**2 - 10", "texto": True},
@@ -241,7 +241,7 @@ GENERICOS = {
         "seccion": "Aproximación",
         "titulo": "Desarrollo de Taylor",
         "resumen": "Aproxima f(x) con un polinomio de derivadas y mide el error de truncamiento.",
-        "descripcion": "Construye el polinomio de Taylor de f centrado en a, lo evalúa en x y muestra cada término, la suma parcial y cómo baja el error al agregar términos.",
+        "descripcion": "Construye el polinomio de Taylor de f centrado en a, lo evalúa en x y muestra cada término, la suma parcial y cómo cambia el error al agregar términos.",
         "funcion": aproximacion.taylor,
         "datos": None,
         "campos": [
@@ -555,7 +555,11 @@ def api_raiz(slug):
     def ejecutar():
         parametros = convertir_parametros(cuerpo)
         r = config["funcion"](**parametros)
-        r["graficas"] = graficas.raices(parametros, r)
+        y = next(y for x, y in reversed(r["puntos"]) if x == r["raiz"])
+        r["residuo"] = abs(y - r["raiz"]) if slug == "punto-fijo" else abs(y)
+        if not r["convergio"]:
+            r["aviso"] = " ".join(filter(None, [r.get("aviso"), "Se muestra la última aproximación sin convergencia verificada."]))
+        r["graficas"] = graficas.raices(parametros, r, slug)
         r["pasos"] = desarrollo.raices(slug, parametros, r)
         return r
     return respuesta_api(ejecutar)
@@ -634,13 +638,13 @@ def api_exportar_pdf():
 @app.route("/api/base", methods=["POST"])
 def api_base():
     cuerpo = request.get_json(force=True)
-    return respuesta_api(lambda: redondeo.convertir_base(int(cuerpo["numero"]), int(cuerpo["base"])))
+    return respuesta_api(lambda: redondeo.convertir_base(cuerpo["numero"], cuerpo["base"]))
 
 
 @app.route("/api/comparar", methods=["POST"])
 def api_comparar():
     cuerpo = request.get_json(force=True)
-    return respuesta_api(lambda: redondeo.comparar_valores(float(cuerpo["real"]), float(cuerpo["aprox"])))
+    return respuesta_api(lambda: redondeo.comparar_valores(cuerpo["real"], cuerpo["aprox"]))
 
 
 @app.route("/api/error-funcion", methods=["POST"])

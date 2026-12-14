@@ -89,12 +89,11 @@ function formatear(valor, clave) {
   if (valor === null || valor === undefined) return "—";
   if (typeof valor !== "number") return String(valor);
   if (clave === "n") return String(valor);
-  if (valor !== 0 && Math.abs(valor) < 1e-6) return valor.toExponential(2);
-  return valor.toFixed(6);
+  return Number(valor.toPrecision(12)).toString();
 }
 
 function formatearCorto(valor) {
-  const texto = Number(valor.toFixed(4)).toString();
+  const texto = Number(valor.toPrecision(8)).toString();
   return texto === "-0" ? "0" : texto;
 }
 

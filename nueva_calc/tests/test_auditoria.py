@@ -76,5 +76,6 @@ class Auditoria(unittest.TestCase):
 
     def test_pdf(self):
         self.assertEqual(reportes._texto("Π …"),"prod ...")
+        self.assertEqual(reportes._texto("ū v̄ v̂"),"u_media v_media v_estimado")
         self.assertNotIn("?",reportes._texto("∫ x⁴ → Σ ₙ"))
         self.assertTrue(reportes.generar({"tablas":[{"columnas":["i"],"filas":[[i] for i in range(230)]}]}).read().startswith(b"%PDF"))

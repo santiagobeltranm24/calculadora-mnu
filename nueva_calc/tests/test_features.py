@@ -163,6 +163,7 @@ class TestCalculadora(unittest.TestCase):
                     self.assertIn("css/academico.css",pagina)
         self.assertEqual(len(slugs),len(set(slugs)))
         estilo=self.client.get("/static/css/academico.css")
+        self.addCleanup(estilo.close)
         self.assertEqual(estilo.status_code,200)
         self.assertIn(b"#2563eb",estilo.data)
 

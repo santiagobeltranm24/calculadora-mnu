@@ -13,7 +13,8 @@ def resolver(cuerpo):
         textos=[str(cuerpo["f1"]).strip(),str(cuerpo["f2"]).strip()]
         if any(not v or len(v)>300 for v in textos):
             raise ValueError("Introduce dos ecuaciones de hasta 300 caracteres")
-        expresiones=[parsear(t, ALLOWED) for t in textos]
+        restricciones=[]
+        expresiones=[parsear(t, ALLOWED, restricciones) for t in textos]
         if any(expr.free_symbols - {x,y} for expr in expresiones):
             raise ValueError("Las ecuaciones solo pueden usar las variables x, y")
         if any(expr.has(sp.Integral,sp.Derivative,sp.Sum,sp.Limit) for expr in expresiones):
@@ -27,7 +28,10 @@ def resolver(cuerpo):
         matriz=vector.jacobian([x,y])
         ef=sp.lambdify((x,y),vector,modules="numpy")
         ej=sp.lambdify((x,y),matriz,modules="numpy")
+        dominio = sp.lambdify((x,y), restricciones, modules="numpy")
         def evals(p):
+            if not np.isfinite(dominio(*p)).all():
+                raise ValueError("Alguna ecuación está fuera del dominio en la aproximación")
             v=np.asarray(ef(*p),dtype=float).reshape(2)
             j=np.asarray(ej(*p),dtype=float).reshape(2,2)
             if not np.isfinite(v).all() or not np.isfinite(j).all():

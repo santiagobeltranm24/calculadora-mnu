@@ -1,9 +1,8 @@
-from .nucleo import parsear, numerica, evaluar, resultado
+from .nucleo import funcion_real, evaluar, resultado
 
 
 def ejecutar(f, x0, x1, tol=1e-6, iter_max=50):
-    expr = parsear(f)
-    fn = numerica(expr)
+    expr, fn = funcion_real(f)
     xa = float(x0)
     xb = float(x1)
     if xa == xb:
@@ -30,7 +29,7 @@ def ejecutar(f, x0, x1, tol=1e-6, iter_max=50):
         puntos.append([xn, fxn])
         xa, fa = xb, fb
         xb, fb = xn, fxn
-        if fxn == 0 or error <= tol:
+        if fxn == 0 or (error <= tol and abs(fxn) <= tol):
             convergio = True
             break
 

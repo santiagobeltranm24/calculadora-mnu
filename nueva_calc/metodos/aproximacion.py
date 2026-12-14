@@ -3,12 +3,12 @@ from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP, InvalidOperation, localc
 
 import sympy as sp
 
-from .nucleo import VAR, evaluar, f6, numerica, parsear, polinomio_texto
+from .nucleo import VAR, evaluar, f6, numerica, funcion_real, verificar_derivada, expresion_local
 
 
 def _cuantizar(valor, cantidad, tipo, modo):
     with localcontext() as ctx:
-        ctx.prec = 80
+        ctx.prec = max(80, valor.adjusted() + cantidad + 2)
         if tipo == "decimales":
             paso = Decimal(1).scaleb(-cantidad)
             return valor.quantize(paso, rounding=modo)
@@ -33,8 +33,12 @@ def redondeo_truncamiento(cuerpo):
         raise ValueError("Escribe un número válido")
     if not original.is_finite() or abs(original.adjusted())>300:
         raise ValueError("Número fuera de rango")
-    cantidad = int(cuerpo["cantidad"])
+    if not float(cuerpo["cantidad"]).is_integer():
+        raise ValueError("La cantidad debe ser entera")
+    cantidad = int(float(cuerpo["cantidad"]))
     tipo = cuerpo.get("tipo", "decimales")
+    if tipo not in ("decimales", "cifras"):
+        raise ValueError("Selecciona decimales o cifras significativas")
     if cantidad < 0 or cantidad > 30:
         raise ValueError("La cantidad debe estar entre 0 y 30")
     if tipo == "cifras" and cantidad < 1:
@@ -68,12 +72,12 @@ def redondeo_truncamiento(cuerpo):
             {"titulo": "Errores", "detalle": "EA = |x − x*|,  ER = EA / |x|,  EP = ER · 100"},
         ],
         "aviso": None,
-        "info": f"En este caso el menor error absoluto lo da {mejor}.",
+        "info": "Ambos tienen el mismo error absoluto." if er_red[0] == er_tru[0] else f"El menor error absoluto lo da {mejor}.",
     }
 
 
 def taylor(cuerpo):
-    expr = parsear(cuerpo["f"])
+    expr, fn = funcion_real(cuerpo["f"])
     a = float(cuerpo["a"])
     if not float(cuerpo["n"]).is_integer():
         raise ValueError("Orden de Taylor no entero")
@@ -82,8 +86,9 @@ def taylor(cuerpo):
     if n < 0 or n > 12:
         raise ValueError("El orden n debe estar entre 0 y 12")
 
-    real = evaluar(numerica(expr), x)
-    derivada = expr
+    real = evaluar(fn, x)
+    evaluar(fn, a)
+    derivada = expresion_local(expr, a)
     suma = 0.0
     filas = []
     coeficientes = []
@@ -91,14 +96,15 @@ def taylor(cuerpo):
 
     for k in range(n + 1):
         if k > 0:
+            verificar_derivada(derivada, a)
             derivada = sp.diff(derivada, VAR)
         dk = evaluar(numerica(derivada), a)
         coef = dk / math.factorial(k)
         termino = coef * (x - a) ** k
         suma += termino
         ea = abs(real - suma)
-        er = ea / abs(real) * 100 if real != 0 else None
-        filas.append([str(k), f6(dk), f6(coef), f6(termino), f6(suma), f6(ea), f6(er)])
+        er = ea / abs(real) if real != 0 else None
+        filas.append([str(k), f6(dk), f6(coef), f6(termino), f6(suma), f6(ea), f6(er), f6(100*er) if er is not None else None])
         coeficientes.append(coef)
         detalles_terminos.append(
             {"titulo": f"Término de Taylor de orden {k}",
@@ -108,14 +114,14 @@ def taylor(cuerpo):
         )
 
     ea_final = abs(real - suma)
-    er_final = ea_final / abs(real) * 100 if real != 0 else None
+    er_final = ea_final / abs(real) if real != 0 else None
 
-    base = "x" if a == 0 else f"(x − {a:g})"
+    base = "x" if a == 0 else f"(x − ({a:.12g}))"
     terminos = []
     for k, c in enumerate(coeficientes):
-        if abs(c) < 1e-12:
+        if c == 0:
             continue
-        magnitud = f"{c:.6g}"
+        magnitud = f"{c:.12g}"
         if k == 0:
             terminos.append(magnitud)
         elif k == 1:
@@ -129,11 +135,12 @@ def taylor(cuerpo):
             ["f(x) real", f6(real)],
             [f"P_{n}(x) aproximado", f6(suma)],
             ["error absoluto", f6(ea_final)],
-            ["error relativo (%)", f6(er_final) if er_final is not None else "—"],
+            ["error relativo", f6(er_final) if er_final is not None else "—"],
+            ["error porcentual (%)", f6(100*er_final) if er_final is not None else "—"],
         ],
         "tablas": [{
             "titulo": "Términos de la serie",
-            "columnas": ["k", "f^(k)(a)", "f^(k)(a) / k!", "término", "P_k(x)", "error absoluto", "error relativo (%)"],
+            "columnas": ["k", "f^(k)(a)", "f^(k)(a) / k!", "término", "P_k(x)", "error absoluto", "error relativo", "error porcentual (%)"],
             "filas": filas,
         }],
         "pasos": [
@@ -143,5 +150,7 @@ def taylor(cuerpo):
             {"titulo": "Error de aproximación", "detalle": f"|f({f6(x)}) − P_{n}({f6(x)})| = |{f6(real)} − {f6(suma)}| = {f6(ea_final)}."},
         ],
         "aviso": None,
+        "coeficientes_taylor": coeficientes,
+        "valor_taylor": suma,
         "info": "término_k = f^(k)(a) / k! · (x − a)^k; el error es |f(x) − P_k(x)|",
     }

@@ -46,9 +46,9 @@ AYUDA = {
         "pasos": [
             "Identifica el valor real p y el valor aproximado p*.",
             "Calcula el error absoluto EA = |p − p*|.",
-            "Divide entre |p| para obtener el error relativo ER.",
+            "Si p ≠ 0, divide entre |p| para obtener ER. Con p = 0 solo se define el error absoluto.",
             "Multiplica ER por 100 para el error porcentual EP.",
-            "Cifras significativas: el mayor m tal que ER < 5 × 10^(−m).",
+            "Criterio suficiente para m cifras significativas correctas con ER positivo: ER ≤ 0.5 × 10^(−m). Si EA = 0 hay coincidencia exacta.",
             "Error en una función: evalúa f(p) y f(p*), compara los resultados y estima el error con |f'(p)| · EA.",
             "Conversión de base: divide el número entre la base una y otra vez y lee los residuos de abajo hacia arriba.",
         ],
@@ -59,15 +59,15 @@ AYUDA = {
         ],
     },
     "punto-fijo": {
-        "resumen": "Convierte f(x) = 0 en x = g(x) y repite x_(n+1) = g(x_n) desde un valor inicial. Si las iteraciones se estabilizan, ese valor es la raíz. Converge cuando |g'(x)| < 1 cerca de la raíz.",
-        "formula": "x_(n+1) = g(x_n)   error = |x_(n+1) − x_n|",
+        "resumen": "Convierte f(x) = 0 en x = g(x) y repite x_(n+1) = g(x_n) desde un valor inicial. El residuo mide cuánto falta para cumplir g(x) = x. Si |g′| < 1 en un punto fijo y g es diferenciable allí, la iteración converge desde valores suficientemente cercanos.",
+        "formula": "x_(n+1) = g(x_n)   cambio = |x_(n+1) − x_n|",
         "pasos": [
             "Despeja x de f(x) = 0 para obtener x = g(x).",
             "Elige un valor inicial x0 cercano a la raíz.",
             "Calcula x1 = g(x0), luego x2 = g(x1), y así sucesivamente.",
-            "En cada paso calcula el error |x_(n+1) − x_n|.",
-            "Detente cuando el error sea menor que la tolerancia: la raíz es el último valor.",
-            "Comprueba que |g'(x0)| < 1; si no, prueba otro despeje de g.",
+            "En cada paso calcula el cambio |x_(n+1) − x_n|.",
+            "Comprueba el cambio y el residuo |g(x nuevo) − x nuevo| con la tolerancia.",
+            "La pendiente en x0 orienta sobre la convergencia local. Para garantizar contracción en un intervalo se requiere que g lo preserve y que |g′| esté acotada por una constante menor que 1.",
         ],
         "uso": [
             "Escribe g(x), por ejemplo sqrt(10/(x+4)).",
@@ -83,8 +83,8 @@ AYUDA = {
             "Elige un valor inicial x0 cercano a la raíz.",
             "Evalúa f(x_n) y f'(x_n).",
             "Calcula x_(n+1) = x_n − f(x_n) / f'(x_n).",
-            "Calcula el error |x_(n+1) − x_n| y repite hasta que sea menor que la tolerancia.",
-            "Si f'(x_n) = 0 el método falla: cambia el valor inicial.",
+            "Comprueba el cambio |x_(n+1) − x_n| y el residuo |f(x_(n+1))|. Termina si ambos son ≤ tolerancia o el residuo es cero.",
+            "Si f(x_n) = 0, ya encontraste una raíz. Si solo f′(x_n) es cero, prueba otro punto inicial.",
         ],
         "uso": [
             "Escribe f(x); la derivada se calcula sola.",
@@ -93,15 +93,15 @@ AYUDA = {
         ],
     },
     "newton-segundo-orden": {
-        "resumen": "Variante de Newton que usa también la segunda derivada. Es útil con raíces múltiples, donde el método clásico se vuelve lento.",
+        "resumen": "Newton modificado aplicado a f/f′. Usa la segunda derivada. Es útil con raíces múltiples, donde el método clásico se vuelve lento.",
         "formula": "x_(n+1) = x_n − f·f' / (f'² − f·f'')",
         "pasos": [
             "Calcula f'(x) y f''(x).",
             "Elige un valor inicial x0.",
             "Evalúa f, f' y f'' en x_n.",
-            "Calcula el denominador f'² − f·f''; si vale cero el método falla.",
+            "Si f = 0, termina. Para continuar hacen falta f′ y el denominador (f′)² − f·f″ distintos de cero.",
             "Calcula x_(n+1) = x_n − f·f' / (f'² − f·f'').",
-            "Repite hasta que |x_(n+1) − x_n| sea menor que la tolerancia.",
+            "Comprueba el cambio |x_(n+1) − x_n| y el residuo |f(x_(n+1))|. Termina si ambos son ≤ tolerancia o el residuo es cero.",
         ],
         "uso": [
             "Escribe f(x); las dos derivadas se calculan solas.",
@@ -110,32 +110,31 @@ AYUDA = {
         ],
     },
     "biseccion": {
-        "resumen": "Atrapa la raíz en un intervalo [a, b] donde f cambia de signo y lo reduce a la mitad en cada paso. Siempre converge, aunque de forma lenta.",
-        "formula": "c = (a + b) / 2   error = (b − a) / 2",
+        "resumen": "Para f continua en [a, b] con cambio de signo, reduce el intervalo a la mitad en cada paso. La semilongitud acota el error del punto medio.",
+        "formula": "c = (a + b) / 2   |c − raíz| ≤ (b − a) / 2",
         "pasos": [
-            "Elige a y b tales que f(a) · f(b) < 0.",
+            "Comprueba la continuidad en [a, b]. Si ningún extremo es raíz, exige signos opuestos.",
             "Calcula el punto medio c = (a + b) / 2.",
             "Evalúa f(c). Si f(c) = 0, c es la raíz.",
-            "Si f(a) · f(c) < 0 la raíz está en [a, c]: haz b = c. Si no, haz a = c.",
-            "Calcula el error (b − a) / 2.",
-            "Repite hasta que el error sea menor que la tolerancia.",
+            "Antes de cambiar los extremos, calcula la cota (b − a) / 2. Si es menor o igual a la tolerancia, devuelve c.",
+            "Si f(a) y f(c) tienen signos opuestos, haz b = c. En otro caso, haz a = c. Repite.",
         ],
         "uso": [
             "Escribe f(x) y los extremos a y b.",
             "Indica la tolerancia y las iteraciones máximas.",
-            "Calcula para ver la tabla con a, b, c, f(c) y el error.",
+            "Calcula para ver a, b, c, f(c) y la cota del error.",
         ],
     },
     "falsa-posicion": {
-        "resumen": "Como la bisección, pero en lugar del punto medio usa el punto donde la recta que une (a, f(a)) y (b, f(b)) corta el eje x. Suele converger más rápido.",
+        "resumen": "Como la bisección, pero en lugar del punto medio usa el punto donde la recta que une (a, f(a)) y (b, f(b)) corta el eje x. Puede estancarse cerca de un extremo.",
         "formula": "c = (a·f(b) − b·f(a)) / (f(b) − f(a))",
         "pasos": [
-            "Elige a y b tales que f(a) · f(b) < 0.",
+            "Comprueba la continuidad en [a, b]. Si ningún extremo es raíz, exige signos opuestos.",
             "Calcula c con la fórmula de la recta que une los extremos.",
             "Evalúa f(c).",
-            "Si f(a) · f(c) < 0 haz b = c; si no, haz a = c.",
-            "Calcula el error |c_n − c_(n−1)|.",
-            "Repite hasta que el error sea menor que la tolerancia.",
+            "Si f(c) = 0, termina. En caso contrario conserva el subintervalo con cambio de signo.",
+            "Desde la segunda iteración calcula el cambio |c_n − c_(n−1)|.",
+            "Repite hasta obtener residuo nulo o hasta que tanto el cambio como el residuo máximo sean menores o iguales a la tolerancia.",
         ],
         "uso": [
             "Escribe f(x) y los extremos a y b.",
@@ -150,9 +149,9 @@ AYUDA = {
             "Elige dos valores iniciales x0 y x1.",
             "Evalúa f(x_(n−1)) y f(x_n).",
             "Calcula x_(n+1) con la fórmula.",
-            "Calcula el error |x_(n+1) − x_n|.",
+            "Calcula el cambio |x_(n+1) − x_n|.",
             "Desplaza los valores (x_n pasa a ser x_(n−1)) y repite.",
-            "Detente cuando el error sea menor que la tolerancia.",
+            "Comprueba el cambio |x_(n+1) − x_n| y el residuo |f(x_(n+1))|. Termina si ambos son ≤ tolerancia o el residuo es cero.",
         ],
         "uso": [
             "Escribe f(x), x0 y x1.",
@@ -162,7 +161,7 @@ AYUDA = {
     },
     "gauss": {
         "resumen": "Convierte el sistema en uno triangular superior con operaciones entre filas y lo resuelve por sustitución hacia atrás. El pivoteo parcial intercambia filas para usar siempre el pivote de mayor valor absoluto y reducir errores de redondeo.",
-        "formula": "m_ik = a_ik / a_kk   F_i ← F_i − m_ik · F_k   x_i = (b_i − Σ a_ij·x_j) / a_ii",
+        "formula": "m_ik = a_ik / a_kk   F_i ← F_i − m_ik · F_k   x_i = (b_i − Σ_(j>i) a_ij·x_j) / a_ii",
         "pasos": [
             "Escribe la matriz aumentada [A | b].",
             "En la columna k busca el elemento de mayor valor absoluto desde la fila k hacia abajo e intercambia filas para dejarlo como pivote.",
@@ -198,12 +197,12 @@ AYUDA = {
         "resumen": "Método iterativo: despeja cada incógnita de su ecuación y la actualiza usando solo los valores de la iteración anterior. Converge si la matriz es estrictamente diagonal dominante.",
         "formula": "x_i^(k+1) = (b_i − Σ_(j≠i) a_ij · x_j^(k)) / a_ii",
         "pasos": [
-            "Verifica que |a_ii| > Σ|a_ij| en cada fila (diagonal dominante).",
+            "Verifica que |a_ii| > Σ_(j≠i)|a_ij| en cada fila (diagonal dominante).",
             "Despeja x_i de la ecuación i.",
             "Elige un vector inicial (por ejemplo, todos ceros).",
             "Calcula todas las componentes nuevas con los valores de la iteración anterior.",
             "Calcula el error como el mayor |x_nuevo − x_anterior|.",
-            "Repite hasta que el error sea menor que la tolerancia.",
+            "Repite hasta obtener residuo nulo o hasta que tanto el cambio como el residuo máximo sean menores o iguales a la tolerancia.",
         ],
         "uso": [
             "Elige n y llena A y b.",
@@ -220,7 +219,7 @@ AYUDA = {
             "Elige un vector inicial.",
             "Calcula x_1 y úsalo de inmediato para calcular x_2, luego x_3, y así hasta x_n.",
             "Calcula el error como el mayor |x_nuevo − x_anterior|.",
-            "Repite hasta que el error sea menor que la tolerancia.",
+            "Repite hasta obtener residuo nulo o hasta que tanto el cambio como el residuo máximo sean menores o iguales a la tolerancia.",
         ],
         "uso": [
             "Elige n y llena A y b.",
@@ -246,7 +245,7 @@ AYUDA = {
         ],
     },
     "taylor": {
-        "resumen": "Aproxima una función cerca de un punto a con un polinomio construido con sus derivadas en ese punto. A más términos, menor es el error de truncamiento (cerca de a).",
+        "resumen": "Aproxima una función cerca de un punto a con un polinomio construido con sus derivadas en ese punto. El error puede aumentar al añadir un término. Evalúa cada suma parcial.",
         "formula": "P_n(x) = Σ_(k=0..n) f^(k)(a) / k! · (x − a)^k",
         "pasos": [
             "Elige el centro a y el orden n.",
@@ -254,7 +253,7 @@ AYUDA = {
             "Evalúa cada derivada en a y divide entre k!.",
             "Arma cada término f^(k)(a) / k! · (x − a)^k.",
             "Suma los términos para obtener P_n(x) en el valor pedido.",
-            "Compara con f(x) real: la diferencia es el error de truncamiento.",
+            "Compara con f(x). El error observado también puede incluir redondeo.",
         ],
         "uso": [
             "Escribe f(x), el centro a, el orden n y el valor x donde evaluar.",
@@ -342,7 +341,7 @@ AYUDA = {
     },
     "regresion-exponencial": {
         "resumen": "Ajusta y = a·e^(b·x). Se linealiza con logaritmo natural, ln y = ln a + b·x, se hace regresión lineal y se recupera a = e^(ln a). Requiere y > 0.",
-        "formula": "ln y = ln a + b·x   a = e^A   b = B",
+        "formula": "ln y = A + B·x   A = ln a   a = e^A   b = B",
         "pasos": [
             "Verifica que todos los y sean positivos.",
             "Calcula ln y para cada dato.",
@@ -358,7 +357,7 @@ AYUDA = {
     },
     "regresion-potencial": {
         "resumen": "Ajusta y = a·x^b. Con logaritmos se linealiza: ln y = ln a + b·ln x. Requiere x > 0 y y > 0.",
-        "formula": "ln y = ln a + b·ln x   a = e^A   b = B",
+        "formula": "ln y = A + B·ln x   A = ln a   a = e^A   b = B",
         "pasos": [
             "Verifica que x y y sean positivos.",
             "Calcula ln x y ln y para cada dato.",
@@ -396,7 +395,7 @@ AYUDA = {
             "Promedio móvil: promedia los últimos k valores para pronosticar el siguiente.",
             "Suavizamiento exponencial: toma F(2) = Y_1 y aplica F(t+1) = α·Y_t + (1 − α)·F(t).",
             "Calcula el error de cada pronóstico: Y_t − F_t.",
-            "Calcula MAD (promedio de |error|), MSE (promedio de error²) y MAPE (promedio de |error| / valor · 100).",
+            "Calcula MAD (promedio de |error|), MSE (promedio de error²) y MAPE (promedio de 100 · |error| / |valor| para valores reales no nulos).",
             "El último pronóstico es la proyección para el siguiente periodo.",
         ],
         "uso": [

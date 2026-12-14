@@ -1,4 +1,4 @@
-"""Cuadratura de Newton-Cotes cerrada: trapecio y Simpson 1/3."""
+"""Cuadratura de Newton-Cotes cerrada: trapecio, Simpson 1/3 y Simpson 3/8."""
 import math
 import sympy as sp
 from sympy.calculus.util import continuous_domain
