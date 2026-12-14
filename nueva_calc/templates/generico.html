@@ -48,6 +48,12 @@
         <button type="submit" class="boton">Calcular</button>
       </div>
     </div>
+    {% if slug == "series-de-tiempo" %}
+    <div class="buscar-correlacion">
+      <button type="submit" id="buscar-mejor-r" class="boton-suave" aria-describedby="ayuda-r">Buscar la mejor r</button>
+      <p id="ayuda-r">Compara ambos métodos con los datos de la tabla. Necesitas al menos cinco periodos.</p>
+    </div>
+    {% endif %}
   </form>
   </section>
   <section class="panel-respuesta" id="seccion-resultados">
@@ -60,6 +66,9 @@
   
   </section>
   </div>
+  {% if slug == "series-de-tiempo" %}
+  <section id="comparacion-r" class="panel-detalle" hidden aria-label="Comparación de parámetros"></section>
+  {% endif %}
   <div class="numerix-development"><section class="panel-procedimiento" id="seccion-procedimiento"><h2>Procedimiento paso a paso</h2><div id="tutorial-dinamico"></div></section><section class="panel-detalle" id="seccion-tablas"><h2>Desarrollo y tablas</h2><div id="pasos"></div><div id="tablas"></div></section>
   <section class="panel-detalle" id="seccion-graficas"><h2>Representación gráfica</h2><div id="graficas"><p class="nota">Realiza un cálculo para visualizar los datos.</p></div></section>
 </div>
@@ -67,6 +76,7 @@
 {% endblock %}
 
 {% block scripts %}
+{% if slug == "series-de-tiempo" %}<script src="{{ url_for('static', filename='js/series.js') }}"></script>{% endif %}
 <script>
 const RUTA = "/api/generico/{{ slug }}";
 const DATOS = {{ m.datos | tojson }};
@@ -92,7 +102,7 @@ function celdaDato(valor) {
 
 function agregarFila(valores) {
   const editor = document.getElementById("datos");
-  const indice = editor.querySelectorAll(".fila-dato").length + 1;
+  const indice = editor.querySelectorAll(".fila-dato:not(.fila-cabecera)").length + 1;
   const fila = document.createElement("div");
   fila.className = "fila-dato";
   if (DATOS.indice) {
@@ -162,6 +172,7 @@ function renderTabla(tabla, contenedor) {
   const tbody = document.createElement("tbody");
   tabla.filas.forEach((fila) => {
     const tr = document.createElement("tr");
+    if (contenedor.id === "comparacion-r" && fila.at(-1)) tr.className = "fila-distinguida";
     fila.forEach((v) => {
       const td = document.createElement("td");
       td.textContent = v === null || v === undefined ? "—" : String(v);
@@ -210,8 +221,14 @@ if (DATOS) {
 
 document.getElementById("formulario").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const cuerpo = {};
-  new FormData(e.target).forEach((valor, clave) => { cuerpo[clave] = valor; });
+  const comparar = e.submitter?.id === "buscar-mejor-r";
+  const cuerpo = comparar ? {comparar_r:true} : Object.fromEntries(new FormData(e.target));
+  const comparacion = document.getElementById("comparacion-r");
+  if (comparacion) {
+    comparacion.replaceChildren();
+    comparacion.hidden = true;
+    document.getElementById("seccion-resultados").classList.remove("resultado-correlacion");
+  }
   if (DATOS) cuerpo.puntos = leerFilas();
 
   const estado = document.getElementById("estado");
@@ -240,7 +257,11 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   aviso.textContent = r.aviso ? "aviso: " + r.aviso : "";
   info.textContent = r.info || "";
 
-  r.resultados.forEach(([etiqueta, valor]) => {
+  if (r.comparacion_r) {
+    presentarCorrelacion(r.comparacion_r, resultados);
+    comparacion.hidden = false;
+    renderTabla(r.tablas[0], comparacion);
+  } else r.resultados.forEach(([etiqueta, valor]) => {
     const d = document.createElement("div");
     const s = document.createElement("span");
     const f = document.createElement("strong");
@@ -252,22 +273,27 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   });
 
   mostrarGraficas(r.graficas, document.getElementById("graficas"));
-  r.tablas.forEach((t) => renderTabla(t, tablas));
-  renderPasos(r.pasos || [], pasos);
+  r.tablas.slice(r.comparacion_r ? 1 : 0).forEach((t) => renderTabla(t, tablas));
+  if (!comparar) renderPasos(r.pasos || [], pasos);
+  const formula = r.comparacion_r ? "r = Σ(dY × dF) / √(ΣdY² × ΣdF²). dY y dF son las desviaciones respecto de las medias." : FORMULA;
+  const parametrosReporte = comparar ? {"Serie en orden temporal": cuerpo.puntos.flat().join(", ")} : cuerpo;
   const tutorial = [
-    {titulo:"Fórmula general",detalle:FORMULA},
-    {titulo:"Datos y parámetros",detalle:Object.entries(cuerpo).map(([k,v])=>k+" = "+(Array.isArray(v)?JSON.stringify(v):v)).join("; ")},
+    {titulo:r.comparacion_r ? "Correlación de Pearson" : "Fórmula general",detalle:formula},
+    {titulo:"Datos y parámetros",detalle:Object.entries(parametrosReporte).map(([k,v])=>k+" = "+(Array.isArray(v)?JSON.stringify(v):v)).join("; ")},
     ...(r.pasos||[]),
     {titulo:"Resultados obtenidos",detalle:(r.resultados||[]).map(([k,v])=>k+": "+v).join("; ")},
     {titulo:"Interpretación",detalle:r.aviso||r.info||"Compara el resultado con la tabla y la gráfica."}
   ];
   crearTutorPasos(document.getElementById("tutorial-dinamico"),tutorial);
   reporteActual={
-    titulo:TITULO_REPORTE,formula:FORMULA,parametros:cuerpo,
+    titulo:r.comparacion_r ? "Series de tiempo - Mejor r de Pearson" : TITULO_REPORTE,formula,parametros:parametrosReporte,
     resultados:r.resultados||[],pasos:tutorial,tablas:r.tablas||[],
     graficas:r.graficas||[],aviso:r.aviso,info:r.info
   };
   document.getElementById("descargar-pdf").disabled=false;
+  if (comparar) {
+    document.getElementById("seccion-resultados").scrollIntoView({block:"start"});
+  }
 });
 </script>
 {% endblock %}

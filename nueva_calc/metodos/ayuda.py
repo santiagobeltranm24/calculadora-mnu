@@ -394,7 +394,7 @@ AYUDA = {
         "pasos": [
             "Ordena los valores en el tiempo (t = 1, 2, …).",
             "Promedio móvil: promedia los últimos k valores para pronosticar el siguiente.",
-            "Suavizamiento exponencial: toma F(1) = Y_1 y aplica F(t+1) = α·Y_t + (1 − α)·F(t).",
+            "Suavizamiento exponencial: toma F(2) = Y_1 y aplica F(t+1) = α·Y_t + (1 − α)·F(t).",
             "Calcula el error de cada pronóstico: Y_t − F_t.",
             "Calcula MAD (promedio de |error|), MSE (promedio de error²) y MAPE (promedio de |error| / valor · 100).",
             "El último pronóstico es la proyección para el siguiente periodo.",
@@ -402,7 +402,9 @@ AYUDA = {
         "uso": [
             "Escribe los valores de la serie en orden, uno por fila.",
             "Elige el método y el parámetro: periodo k (promedio móvil) o α entre 0 y 1 (suavizamiento).",
-            "Calcula para ver los pronósticos, los errores y la proyección.",
+            "Pulsa Calcular para ver los pronósticos, los errores y la proyección.",
+            "Con cinco o más datos, pulsa Buscar la mejor r para comparar ambos métodos. Se ordenan por la correlación de Pearson con signo, de mayor a menor.",
+            "Compara el MAD de la primera fila con el menor MAD. Una r alta puede acompañar a errores grandes.",
         ],
     },
 }

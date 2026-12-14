@@ -134,4 +134,14 @@ En **Series de tiempo**, puedes elegir el promedio móvil (k) o el suavizamiento
 - **Resultados:** parámetro elegido, tabla comparativa, indicadores y coeficiente de correlación de Pearson r entre valores reales y pronosticados.
 - **Interpretación:** r no es un error ni sustituye MAD/MSE/MAPE. La comparación sobre datos históricos no prueba que un parámetro sea el mejor con datos futuros.
 
-El gráfico de series de tiempo continúa mostrando los valores reales y pronósticos, incluido el periodo siguiente.
+### Buscar la mejor r
+
+En [Series de tiempo](https://calculadora-mnu-vx9l.onrender.com/hito4/series-de-tiempo) introduce al menos cinco observaciones consecutivas y pulsa **Buscar la mejor r**. Este botón compara ambos métodos con los datos de la tabla y deja intacta la selección manual o automática.
+
+Se compara el coeficiente de Pearson entre valores reales y pronósticos de un paso, siempre para los mismos periodos finales. Se toman el 40 % de los datos, redondeado hacia arriba, con un mínimo de tres pares. Con dos pares variables el valor absoluto de r siempre vale 1. Cada pronóstico usa únicamente el pasado. El del siguiente periodo se muestra fuera de la evaluación.
+
+Se prueban todos los k enteros desde 2 hasta el número de observaciones previas a la evaluación y los 20 valores de α de 0.05 a 1.00 en incrementos de 0.05. La tabla se ordena por r con signo. La cifra más próxima a +1 encabeza la comparación. Una r negativa indica movimiento inverso. Se marcan los empates con una tolerancia absoluta de 10⁻¹² y se explica la primera opción. Las correlaciones indefinidas por falta de variación quedan fuera de la selección.
+
+Con el ejemplo de ocho periodos se evalúan los periodos 5 a 8. El promedio móvil de tres periodos ofrece la mayor r (0.8900594424) y un MAD de 12.25. El suavizamiento con α = 1 obtiene el menor MAD (7.5). La correlación mide asociación lineal y puede seguir siendo alta aunque los pronósticos se desvíen sistemáticamente. Al pulsar **Calcular con…** se vuelve al cálculo manual, que presenta sus métricas para todos los periodos con pronóstico disponible.
+
+El PDF de la comparación incluye la tabla de candidatos, la sustitución de la fórmula de Pearson y las gráficas. La comparación es descriptiva y puede variar con nuevos datos. Véanse la [definición de Pearson y los casos degenerados](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.pearsonr.html) y la [evaluación de pronósticos con origen móvil](https://otexts.com/fpp3/toolbox.html).

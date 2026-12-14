@@ -37,3 +37,25 @@ html,body{background:var(--nx-bg);color:var(--nx-text)}
 .tutorial-paso .operacion-numerix:last-child{border-bottom:0}
 .paso-texto{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:650px){.numerix-development .panel-detalle:has(#cuerpo){grid-column:1/-1}.tutorial-paso{padding:10px}.tutorial-paso .operacion-numerix{font-size:.78rem}}
+
+/* Series de tiempo */
+.buscar-correlacion {border-top:1px solid var(--nx-line);margin-top:14px;padding-top:14px}
+.buscar-correlacion button {width:100%;color:var(--nx-accent);border-color:var(--nx-accent)}
+.buscar-correlacion p,.resultado-correlacion #resultados p {margin:6px 0 0;font-size:.8rem;line-height:1.5;color:var(--nx-muted)}
+#seccion-entradas:has(.buscar-correlacion) .formulario-linea {grid-template-columns:minmax(0,1fr)}
+#seccion-entradas:has(.buscar-correlacion) :disabled {opacity:.6}
+.resultado-correlacion {display:flex;flex-direction:column;scroll-margin-top:84px}
+.resultado-correlacion #resultados {grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.resultado-correlacion #info,.resultado-correlacion #aviso {order:1;line-height:1.5;font-size:.8rem}
+.resultado-correlacion .acciones-reporte {order:2}
+.resultado-correlacion #resultados button {margin-top:8px;font-size:.8rem}
+.resultado-correlacion #resultados a {color:var(--nx-accent);font-size:.84rem;padding:5px 0}
+#comparacion-r {scroll-margin-top:84px;margin:16px 0}
+#comparacion-r .paso {margin:0}
+#comparacion-r .tabla-envoltura {max-height:26rem}
+#comparacion-r th {position:sticky;top:0;z-index:1}
+#comparacion-r td {white-space:nowrap;color:var(--nx-text)}
+#comparacion-r .fila-distinguida td {background:var(--nx-accent-bg);color:var(--nx-accent);font-weight:600}
+
+#comparacion-r:not([hidden]) + .numerix-development #seccion-tablas {grid-column:1/-1}
+#comparacion-r:not([hidden]) + .numerix-development #seccion-graficas {grid-column:1/-1}

@@ -335,8 +335,8 @@ GENERICOS = {
         "hito": 4,
         "seccion": "Proyecciones",
         "titulo": "Series de tiempo",
-        "resumen": "Pronostica el siguiente periodo con promedio móvil o suavizamiento exponencial.",
-        "descripcion": "Calcula pronósticos y muestra cada sustitución numérica. Permite comparar automáticamente k o α según MAD, MSE o MAPE; informa r de Pearson por separado.",
+        "resumen": "Pronostica con promedio móvil o suavizamiento exponencial y busca la mejor r de Pearson.",
+        "descripcion": "Calcula el siguiente pronóstico o compara qué parámetro sigue mejor las variaciones de la serie.",
         "funcion": proyecciones.series_tiempo,
         "datos": {
             "titulo": "Valores de la serie (en orden)",

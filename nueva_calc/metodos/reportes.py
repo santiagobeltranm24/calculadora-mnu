@@ -100,6 +100,7 @@ def generar(cuerpo):
     doc=SimpleDocTemplate(memoria,pagesize=A4,leftMargin=40,rightMargin=40,topMargin=45,bottomMargin=45,
                           title="Reporte de métodos numéricos",author="Calculadora educativa")
     estilos=getSampleStyleSheet()
+    estilos["Heading3"].keepWithNext = True
     estilos.add(ParagraphStyle(name="Cell",parent=estilos["Normal"],fontSize=7,leading=9,spaceAfter=0))
     estilos.add(ParagraphStyle(name="CellHead",parent=estilos["Cell"],textColor=colors.white))
     estilos.add(ParagraphStyle(name="FormulaMN",parent=estilos["BodyText"],fontName="Courier",fontSize=9,leading=14,
@@ -142,8 +143,8 @@ def generar(cuerpo):
             if not isinstance(g,dict):continue
             graf=_grafica(g)
             if graf:
-                story.append(_p(g.get("titulo","Gráfica"),estilos["Heading2"]))
-                story.append(graf);story.append(Spacer(1,12))
+                story.append(KeepTogether([_p(g.get("titulo","Gráfica"),estilos["Heading2"]), graf]))
+                story.append(Spacer(1,12))
     if cuerpo.get("aviso"):
         story.extend([_p("Advertencias",estilos["Heading2"]),_p(cuerpo["aviso"],estilos["BodyText"])])
     if cuerpo.get("info"):
