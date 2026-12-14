@@ -1,3 +1,4 @@
+from functools import partial
 from flask import Flask, jsonify, render_template, request, abort, send_file
 
 from metodos import (
@@ -161,52 +162,35 @@ DATOS_XY = {"titulo": "Puntos (x, y)", "columnas": ["x", "y"], "minimo": 2, "ind
 CAMPO_X_INTERP = {"nombre": "x", "etiqueta": "x a interpolar", "valor": "2.5"}
 CAMPO_X_PROY = {"nombre": "x_proyectar", "etiqueta": "x a proyectar (opcional)", "valor": "6"}
 
+def _catalogo_integracion():
+    metodos = {}
+    for clave, regla in integracion.REGLAS.items():
+        p = regla.paso
+        for variante in ("simple", "compuesto"):
+            slug = f"{clave}-{variante}"
+            simple = variante == "simple"
+            campos = [
+                {"nombre":"f", "etiqueta":"Función f(x)", "valor":"x**3" if p == 3 else "x**2", "texto":True},
+                {"nombre":"a", "etiqueta":"Límite inicial a", "valor":"0"},
+                {"nombre":"b", "etiqueta":"Límite final b", "valor":"3" if p == 3 else "2"},
+            ]
+            if not simple:
+                campos.append({"nombre":"n", "etiqueta":"Subintervalos n", "valor":2*p,
+                               "minimo":2*p, "maximo":regla.maximo, "paso":p})
+            indicacion = (f"Una aplicación con n = {p}." if simple else
+                          f"Regla extendida con {regla.requisito}.")
+            metodos[slug] = {
+                "hito":4, "seccion":"Integración numérica",
+                "titulo":f"{regla.nombre} {variante}", "resumen":indicacion,
+                "descripcion":indicacion, "regla":clave, "variante":variante, "grupo":p,
+                "funcion":partial(integracion.resolver, regla=regla, variante=variante),
+                "datos":None, "campos":campos,
+            }
+    return metodos
+
+
 GENERICOS = {
-    "trapecio": {
-        "hito": 4,
-        "seccion": "Integración numérica",
-        "titulo": "Trapecio",
-        "resumen": "Aproxima la integral mediante trapecios; n = 1 para la regla simple.",
-        "descripcion": "Aproxima la integral mediante trapecios; n = 1 para la regla simple. Admite la regla simple y compuesta con subintervalos iguales.",
-        "funcion": integracion.trapecio,
-        "datos": None,
-        "campos": [
-            {"nombre": "f", "etiqueta": "f(x)", "valor": "x**2", "texto": True},
-            {"nombre": "a", "etiqueta": "límite inferior a", "valor": "0"},
-            {"nombre": "b", "etiqueta": "límite superior b", "valor": "2"},
-            {"nombre": "n", "etiqueta": "subintervalos n", "valor": "1"},
-        ],
-    },
-    "simpson-13": {
-        "hito": 4,
-        "seccion": "Integración numérica",
-        "titulo": "Simpson 1/3",
-        "resumen": "Aproxima la integral mediante parábolas; requiere un número par de subintervalos.",
-        "descripcion": "Aproxima la integral mediante parábolas; requiere un número par de subintervalos. Admite la regla simple y compuesta con subintervalos iguales.",
-        "funcion": integracion.simpson,
-        "datos": None,
-        "campos": [
-            {"nombre": "f", "etiqueta": "f(x)", "valor": "x**2", "texto": True},
-            {"nombre": "a", "etiqueta": "límite inferior a", "valor": "0"},
-            {"nombre": "b", "etiqueta": "límite superior b", "valor": "2"},
-            {"nombre": "n", "etiqueta": "subintervalos n", "valor": "2"},
-        ],
-    },
-    "simpson-38": {
-        "hito": 4,
-        "seccion": "Integración numérica",
-        "titulo": "Simpson 3/8",
-        "resumen": "Integra mediante polinomios cúbicos; n debe ser múltiplo de 3.",
-        "descripcion": "Regla simple (n = 3) y extendida (n = 6, 9, ...), con subintervalos iguales.",
-        "funcion": integracion.simpson38,
-        "datos": None,
-        "campos": [
-            {"nombre": "f", "etiqueta": "f(x)", "valor": "x**3", "texto": True},
-            {"nombre": "a", "etiqueta": "límite inferior a", "valor": "0"},
-            {"nombre": "b", "etiqueta": "límite superior b", "valor": "3"},
-            {"nombre": "n", "etiqueta": "subintervalos n", "valor": "3"},
-        ],
-    },
+    **_catalogo_integracion(),
     "diferenciacion-numerica": {
         "hito": 4,
         "seccion": "Diferenciación numérica",
@@ -531,6 +515,9 @@ def vista_errores():
 
 @app.route("/hito<int:numero>/<slug>")
 def vista_metodo(numero, slug):
+    # Los marcadores anteriores abren la versión simple, igual que sus valores iniciales.
+    if slug in integracion.REGLAS:
+        slug += "-simple"
     ayuda = AYUDA.get(slug)
     if numero == 4 and slug == "newton-sistemas":
         return render_template("no_lineales.html", seccion=slug, slug=slug, ayuda=ayuda)
@@ -590,6 +577,9 @@ def api_sistema(slug):
 @app.route("/api/generico/<slug>", methods=["POST"])
 def api_generico(slug):
     config = GENERICOS.get(slug)
+    if slug in integracion.REGLAS:
+        # Compatibilidad con los clientes que elegían la regla mediante n.
+        config = {"hito":4, "funcion":partial(integracion.resolver, regla=integracion.REGLAS[slug])}
     if config is None:
         abort(404)
     cuerpo = request.get_json(force=True)

@@ -4,17 +4,45 @@
 {% block contenido %}
 <nav class="migas" aria-label="Ruta de navegación"><a href="/">Inicio</a><span aria-hidden="true">›</span><span>{{ m.seccion }}</span></nav>
 <p class="etiqueta">{{ m.seccion }}</p>
+{% if m.variante %}
+<div class="cabecera-integracion">
+  <h1>{{ m.titulo }}</h1>
+  <nav class="variantes-integracion" aria-label="Variante de integración">
+    {% for variante in ("simple", "compuesto") %}
+    <a href="{{ url_for('vista_metodo', numero=4, slug=m.regla ~ '-' ~ variante) }}"
+       {% if variante == m.variante %}aria-current="page"{% endif %}>{{ variante|capitalize }}</a>
+    {% endfor %}
+  </nav>
+</div>
+{% else %}
 <h1>{{ m.titulo }}</h1>
+{% endif %}
 <p class="descripcion">{{ m.descripcion }}</p>
 
 <nav class="metodo-navegacion" aria-label="Secciones del método"><a href="#seccion-entradas"><span aria-hidden="true">✎</span>Entradas</a><a href="#seccion-resultados"><span aria-hidden="true">✓</span>Resultados</a><a href="#seccion-procedimiento"><span aria-hidden="true">☷</span>Procedimiento</a><a href="#seccion-tablas"><span aria-hidden="true">▦</span>Tablas</a><a href="#seccion-graficas"><span aria-hidden="true">⌁</span>Gráficas</a></nav>
 
 <section class="bloque bloque--academico">
   <div class="metodo-grid numerix-workspace">
-  {% if ayuda %}<section class="numerix-description"><div class="panel-identificador"><span class="panel-icono" aria-hidden="true">∑</span><h2>Descripción del método</h2></div><p>{{ ayuda.resumen }}</p><div class="numerix-equation">{{ ayuda.formula }}</div>{% include "ayuda.html" %}</section>{% endif %}
+  {% if ayuda %}<section class="numerix-description"><div class="panel-identificador"><span class="panel-icono" aria-hidden="true">∑</span><h2>Descripción del método</h2></div><p>{{ ayuda.resumen }}</p>
+    {% if m.variante %}
+    <div class="numerix-equation formula-integracion">
+      <div id="formula-integracion">{{ ayuda.formula }}</div>
+      <div>h = {{ ayuda.paso }}, &nbsp; fᵢ = f(xᵢ)</div>
+    </div>
+    <p>{{ ayuda.pesos }}</p>
+    {% else %}
+    <div class="numerix-equation">{{ ayuda.formula }}</div>
+    {% endif %}
+    {% include "ayuda.html" %}</section>{% endif %}
   <section class="panel-captura" id="seccion-entradas">
     <div class="panel-identificador"><span class="panel-icono" aria-hidden="true">✎</span><h2>Datos de entrada</h2></div>
+    {% if m.variante == "simple" %}
+    <p class="panel-subtitulo">Solo necesitas la función y los límites. Se usarán {{ m.grupo + 1 }} nodos.</p>
+    {% elif m.variante == "compuesto" %}
+    <p class="panel-subtitulo">Indica el número total de subintervalos iguales.</p>
+    {% else %}
     <p class="panel-subtitulo">Introduce o importa tus datos y pulsa Calcular.</p>
+    {% endif %}
   <form id="formulario">
     {% if m.datos %}
     <div class="campo"><label>{{ m.datos.titulo }}</label></div>
@@ -32,7 +60,7 @@
 
     <div class="formulario-linea">
       {% for c in m.campos %}
-      <div class="campo {{ 'campo--ancho' if c.texto else '' }}">
+      <div class="campo {{ 'campo--ancho' if c.texto or c.minimo is defined else '' }}">
         <label for="{{ c.nombre }}">{{ c.etiqueta }}</label>
         {% if c.opciones %}
         <select id="{{ c.nombre }}" name="{{ c.nombre }}">
@@ -40,7 +68,11 @@
         </select>
         {% else %}
         <input id="{{ c.nombre }}" name="{{ c.nombre }}" value="{{ c.valor }}"
-               {% if c.texto %}type="text"{% else %}type="number" step="any"{% endif %}>
+               {% if m.variante %}required{% endif %}
+               {% if c.texto %}type="text"{% elif c.minimo is defined %}type="number" min="{{ c.minimo }}" max="{{ c.maximo }}" step="{{ c.paso }}" aria-describedby="ayuda-subintervalos"{% else %}type="number" step="any"{% endif %}>
+        {% if c.minimo is defined %}
+        <small id="ayuda-subintervalos">n = {{ c.minimo }}, {{ c.minimo + c.paso }}, {{ c.minimo + 2*c.paso }}, …, {{ c.maximo }}</small>
+        {% endif %}
         {% endif %}
       </div>
       {% endfor %}
@@ -61,7 +93,7 @@
   <p id="estado" class="estado"></p>
   <p id="aviso" class="estado estado--aviso"></p>
   <p id="info" class="estado estado--info"></p>
-  <div id="resultados" class="dato-simple"></div>
+  <div id="resultados" class="dato-simple{% if m.variante %} resultados-integracion{% endif %}"></div>
   <div class="acciones-reporte"><button type="button" id="descargar-pdf" class="boton-suave" disabled>Descargar procedimiento PDF</button></div>
   
   </section>
@@ -82,13 +114,20 @@ const RUTA = "/api/generico/{{ slug }}";
 const DATOS = {{ m.datos | tojson }};
 const FORMULA = {{ (ayuda.formula if ayuda else m.resumen) | tojson }};
 const TITULO_REPORTE = {{ m.titulo | tojson }};
+const FORMULA_TEX = {{ (ayuda.latex if m.variante else none) | tojson }};
 let reporteActual = null;
+{% if m.variante %}
+document.addEventListener("DOMContentLoaded", () => {
+  const nodo = document.getElementById("formula-integracion");
+  if (window.katex) katex.render(FORMULA_TEX, nodo, {displayMode:true, throwOnError:false});
+});
+{% endif %}
 document.getElementById("descargar-pdf").addEventListener("click",async()=>{
   if(!reporteActual)return;
   const boton=document.getElementById("descargar-pdf");boton.disabled=true;
   try{await descargarPDFReporte(reporteActual);}
   catch(error){mostrarEstado(document.getElementById("estado"),"error",error.message);}
-  finally{boton.disabled=false;}
+  finally{boton.disabled=!reporteActual;}
 });
 
 function celdaDato(valor) {
@@ -219,6 +258,22 @@ if (DATOS) {
   });
 }
 
+function limpiarCalculo() {
+  reporteActual = null;
+  document.getElementById("descargar-pdf").disabled = true;
+  for (const id of ["estado", "aviso", "info", "resultados", "tablas", "pasos", "tutorial-dinamico", "graficas"]) {
+    document.getElementById(id).replaceChildren();
+  }
+}
+{% if m.variante %}
+// Una entrada nueva invalida también el informe y cualquier respuesta en camino.
+let revisionIntegral = 0;
+document.getElementById("formulario").addEventListener("input", () => {
+  revisionIntegral++;
+  limpiarCalculo();
+});
+{% endif %}
+
 document.getElementById("formulario").addEventListener("submit", async (e) => {
   e.preventDefault();
   const comparar = e.submitter?.id === "buscar-mejor-r";
@@ -237,17 +292,14 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   const resultados = document.getElementById("resultados");
   const tablas = document.getElementById("tablas");
   const pasos = document.getElementById("pasos");
-  document.getElementById("tutorial-dinamico").replaceChildren();
-  aviso.textContent = "";
-  info.textContent = "";
-  resultados.innerHTML = "";
-  reporteActual=null;
-  document.getElementById("descargar-pdf").disabled=true;
-  tablas.innerHTML = "";
-  pasos.innerHTML = "";
-  mostrarGraficas([], document.getElementById("graficas"));
+  limpiarCalculo();
 
+  {% if m.variante %}
+  const revision = ++revisionIntegral;
+  mostrarEstado(estado, "info", "Calculando la integral…");
+  {% endif %}
   const r = await llamarApi(RUTA, cuerpo);
+  {% if m.variante %}if (revision !== revisionIntegral) return;{% endif %}
   if (!r.ok) {
     mostrarEstado(estado, "error", "error: " + r.mensaje);
     return;
@@ -262,6 +314,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
     comparacion.hidden = false;
     renderTabla(r.tablas[0], comparacion);
   } else r.resultados.forEach(([etiqueta, valor]) => {
+    {% if m.variante %}if (etiqueta === "Método") return;{% endif %}
     const d = document.createElement("div");
     const s = document.createElement("span");
     const f = document.createElement("strong");
@@ -278,7 +331,7 @@ document.getElementById("formulario").addEventListener("submit", async (e) => {
   const formula = r.comparacion_r ? "r = Σ(dY × dF) / √(ΣdY² × ΣdF²). dY y dF son las desviaciones respecto de las medias." : FORMULA;
   const parametrosReporte = comparar ? {"Serie en orden temporal": cuerpo.puntos.flat().join(", ")} : cuerpo;
   const tutorial = [
-    {titulo:r.comparacion_r ? "Correlación de Pearson" : "Fórmula general",detalle:formula},
+    {titulo:r.comparacion_r ? "Correlación de Pearson" : "Fórmula general",detalle:formula,latex:FORMULA_TEX},
     {titulo:"Datos y parámetros",detalle:Object.entries(parametrosReporte).map(([k,v])=>k+" = "+(Array.isArray(v)?JSON.stringify(v):v)).join("; ")},
     ...(r.pasos||[]),
     {titulo:"Resultados obtenidos",detalle:(r.resultados||[]).map(([k,v])=>k+": "+v).join("; ")},

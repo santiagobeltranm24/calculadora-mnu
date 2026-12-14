@@ -20,7 +20,23 @@ La navegación conserva el orden del catálogo. El buscador, los temas claro y o
 - Interpolación lineal, Newton hacia adelante, Lagrange y diferencias divididas.
 - Regresiones lineal, exponencial, potencial y cuadrática, además de series de tiempo. Los modelos logarítmicos se ajustan en la escala transformada y se evalúan en la original.
 - Diferencias progresiva, regresiva y central. El término principal del truncamiento presupone suavidad local.
-- Trapecio y Simpson 1/3 y 3/8 simples y compuestos. Para Simpson usa respectivamente múltiplos de 2 y 3. Con x^3 entre 0 y 3 y n = 3, Simpson 3/8 da 81/4.
+- Integración numérica con seis calculadoras para trapecio, Simpson 1/3 y Simpson 3/8.
+
+## Integración numérica
+
+Elige la variante desde el catálogo o cambia entre **Simple** y **Compuesto** junto al título de cada método. Cada página tiene su propio ejemplo, fórmula, procedimiento y reporte PDF.
+
+| Regla | Simple · n fijo | Compuesto · n admitido | Pesos por grupo |
+| --- | --- | --- | --- |
+| Trapecio | [1](https://calculadora-mnu-vx9l.onrender.com/hito4/trapecio-simple) | [2, 3, …, 200](https://calculadora-mnu-vx9l.onrender.com/hito4/trapecio-compuesto) | 1, 1 |
+| Simpson 1/3 | [2](https://calculadora-mnu-vx9l.onrender.com/hito4/simpson-13-simple) | [4, 6, …, 200](https://calculadora-mnu-vx9l.onrender.com/hito4/simpson-13-compuesto) | 1, 4, 1 |
+| Simpson 3/8 | [3](https://calculadora-mnu-vx9l.onrender.com/hito4/simpson-38-simple) | [6, 9, …, 198](https://calculadora-mnu-vx9l.onrender.com/hito4/simpson-38-compuesto) | 1, 3, 3, 1 |
+
+En la variante simple introduce f(x), a y b. En la compuesta también se pide n, el número total de subintervalos iguales. Hay n + 1 nodos y h = (b − a)/n. Las aplicaciones consecutivas comparten un extremo de peso 1 + 1 = 2. La tabla adicional muestra la contribución de cada grupo. Al invertir los límites cambia el signo.
+
+Con x² entre 0 y 2, trapecio simple da 4 y trapecio compuesto con n = 2 da 3. La integral exacta es 8/3. Con x³ entre 0 y 3, ambas variantes de Simpson 3/8 dan 81/4. En aritmética exacta, el error de truncamiento por aplicación es de orden 3 para trapecio y 5 para Simpson. Con intervalo fijo y suficiente suavidad, los órdenes globales de las versiones compuestas son 2 y 4, respectivamente.
+
+Las rutas originales siguen abriendo la calculadora simple. Las llamadas anteriores a la API con n conservan la selección automática. Las nuevas rutas aceptan los sufijos `-simple` y `-compuesto` y comprueban que n coincida con la variante elegida.
 
 ## Precisión y alcance
 

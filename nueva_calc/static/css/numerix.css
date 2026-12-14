@@ -61,6 +61,26 @@ html,body{background:var(--nx-bg);color:var(--nx-text)}
 .paso-texto{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:650px){.tutorial-paso{padding:10px}.tutorial-paso .operacion-numerix{font-size:.78rem}}
 
+/* Integración numérica */
+.cabecera-integracion {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.cabecera-integracion h1 {margin:0}
+.variantes-integracion {display:flex;gap:4px;padding:4px;background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:11px}
+.variantes-integracion a {flex:1;text-align:center;color:var(--nx-muted);font-weight:600;font-size:.85rem;padding:11px 18px;text-decoration:none;border-radius:7px}
+.variantes-integracion a:hover {background:var(--nx-raised);color:var(--nx-text)}
+.variantes-integracion a[aria-current] {background:var(--nx-accent-bg);color:var(--nx-accent);box-shadow:inset 0 0 0 1px var(--nx-accent)}
+.formula-integracion {text-align:center}
+#formula-integracion {overflow-x:auto;font-size:.92rem}
+#formula-integracion .katex-display {width:max-content;min-width:100%;margin:.5em 0 .85em}
+.numerix-workspace .resultados-integracion {grid-template-columns:minmax(0,1fr);gap:6px}
+.resultados-integracion > div:not(:first-child) {flex-flow:row wrap;align-items:baseline;justify-content:space-between;padding:9px 12px}
+.resultados-integracion > div:not(:first-child) strong {font-size:.93rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#ayuda-subintervalos {color:var(--nx-muted);font-size:.78rem;line-height:1.5}
+@media(max-width:650px) {
+  .variantes-integracion {width:100%}
+  .variantes-integracion a {padding:12px 6px}
+  #formula-integracion {font-size:clamp(.72rem,3vw,.9rem)}
+}
+
 /* Series de tiempo */
 .buscar-correlacion {border-top:1px solid var(--nx-line);margin-top:14px;padding-top:14px}
 .buscar-correlacion button {width:100%;color:var(--nx-accent);border-color:var(--nx-accent)}

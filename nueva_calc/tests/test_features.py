@@ -136,7 +136,8 @@ class TestCalculadora(unittest.TestCase):
             "lagrange", "diferencias-divididas",
             "regresion-lineal", "regresion-exponencial",
             "regresion-potencial", "regresion-cuadratica", "series-de-tiempo",
-            "diferenciacion-numerica", "trapecio", "simpson-13", "simpson-38",
+            "diferenciacion-numerica", "trapecio-simple", "trapecio-compuesto",
+            "simpson-13-simple", "simpson-13-compuesto", "simpson-38-simple", "simpson-38-compuesto",
         ]
         self.assertEqual([item["slug"] for tema in TEMAS for item in tema["items"]],orden_esperado)
         vistas=self.client.get("/")
